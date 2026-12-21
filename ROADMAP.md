@@ -11,9 +11,10 @@ and typed search on Soloist; `/vol` (absolute and relative), `/mute` (both ways)
 
 - with the Spotify app playing and Soloist idle, player commands go to the app,
 - a middle click on the icon plays and pauses,
-- after a logout and login, the service starts Soloist and the pairing holds,
-- `/cast` to a receiver, then `/next`, `/vol` and `/pause` on it through the Web API,
-  and `/cast` back to Soloist.
+- after a logout and login, the service starts Soloist and the pairing holds.
+
+`/cast` to a receiver and control of it through the Web API were confirmed by hand
+on 2026-12-21.
 
 Search picks the right result for the 12 queries in the ranking tests' history
 (albums, songs, artists, "artist + album"). A bare word that is both a song and an
