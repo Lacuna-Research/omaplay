@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "lacuna.omaspot",
+  "name": "Omaspot",
+  "version": "0.1.0",
+  "author": "Lacuna Research",
+  "description": "Spotify from the keyboard: one line to type a command or what to play.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Omaspot",
+    "description": "Type /next, /vol 40 or a song, album or artist to play it on Spotify",
+    "category": "Media",
+    "aliases": [
+      "spotify",
+      "music",
+      "player"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "license": "MIT"
+}
