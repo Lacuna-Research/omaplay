@@ -1,6 +1,7 @@
 """Tests for bin/omaplay. The network is faked at omaplay.request; files go to a
 throwaway XDG directory. Run: python3 -m unittest discover -s tests"""
 
+import contextlib
 import importlib.machinery
 import importlib.util
 import io
@@ -8,7 +9,6 @@ import json
 import os
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -58,8 +58,8 @@ class TempState(unittest.TestCase):
         self.env = {"XDG_CONFIG_HOME": os.path.join(self.dir.name, "config"),
                     "XDG_STATE_HOME": os.path.join(self.dir.name, "state"),
                     "XDG_DATA_HOME": os.path.join(self.dir.name, "data"),
-                    "XDG_DOWNLOAD_DIR": os.path.join(self.dir.name, "downloads"),
-                    "XDG_CACHE_HOME": os.path.join(self.dir.name, "cache")}
+                    "XDG_CACHE_HOME": os.path.join(self.dir.name, "cache"),
+                    "PATH": os.path.join(self.dir.name, "bin") + os.pathsep + "/usr/bin:/bin"}
         saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in saved.items()])
@@ -96,10 +96,13 @@ class TempState(unittest.TestCase):
         self.addCleanup(setattr, omaplay.time, "sleep", real_sleep)
         return clock
 
-    def install_fake_soloist(self):
-        path = Path(omaplay.soloist_path())
-        path.parent.mkdir(parents=True)
-        path.write_text("#!/bin/sh\n")
+    def install_fake_soloist(self, epoch=1797854471):
+        """A soloist on PATH, as the user puts it there, that prints its build."""
+        path = Path(self.dir.name, "bin", "soloist")
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(f"#!/bin/sh\necho 'soloist 2.1.1.2 build {epoch} (linux/x86_64)'\n")
+        path.chmod(0o755)
+        return str(path)
 
     def ctl_calls(self):
         return [c[2:] for c in self.commands if c[1:2] == ["ctl"]]
@@ -369,25 +372,6 @@ class Soloist(TempState):
         self.assertEqual(omaplay.soloist_control(["volume", "40"]), {"ok": True})
         self.assertEqual(self.ctl_calls()[-1], ["volume", "40"])
 
-    def downloaded(self, members, name=None, age=0):
-        """Writes a Soloist archive into the downloads folder, as a browser would."""
-        folder = Path(os.environ["XDG_DOWNLOAD_DIR"])
-        folder.mkdir(exist_ok=True)
-        path = folder / (name or omaplay.archive_name())
-        with tarfile.open(path, "w:gz") as tar:
-            for member, text in members.items():
-                data = text.encode()
-                info = tarfile.TarInfo(member)
-                info.size = len(data)
-                info.mode = 0o644
-                tar.addfile(info, io.BytesIO(data))
-        mtime = time.time() - age
-        os.utime(path, (mtime, mtime))
-        return str(path)
-
-    def build(self, epoch):
-        return {"soloist": f"#!/bin/sh\necho 'soloist 2.1.1.2 build {epoch} (linux/x86_64)'\n"}
-
     def open_browser_calls(self):
         opened = []
         real = omaplay.open_browser
@@ -395,69 +379,80 @@ class Soloist(TempState):
         self.addCleanup(setattr, omaplay, "open_browser", real)
         return opened
 
-    def test_install_puts_only_the_executable_in_place(self):
-        omaplay.run_command = self.real_run_command
-        archive = self.downloaded({"CHANGELOG.md": "x", "soloist": "#!/bin/sh\necho '" + VERSION.strip() + "'\n"})
-        self.assertEqual(omaplay.install_soloist(archive), VERSION.strip())
-        installed = Path(omaplay.soloist_path())
-        self.assertEqual(sorted(p.name for p in installed.parent.iterdir()), ["soloist"])
-        self.assertTrue(os.access(installed, os.X_OK))
+    def test_soloist_is_the_one_on_path(self):
+        self.assertEqual(omaplay.soloist_path(), "")
+        path = self.install_fake_soloist()
+        self.assertEqual(omaplay.soloist_path(), path)
 
-    def test_install_refuses_an_archive_without_soloist(self):
-        archive = self.downloaded({"README": "x"})
-        with self.assertRaises(omaplay.Failure) as caught:
-            omaplay.install_soloist(archive)
-        self.assertEqual(caught.exception.code, "soloist_archive")
-        self.assertFalse(os.path.exists(omaplay.soloist_path()))
+    def test_omaplay_never_installs_soloist(self):
+        source = SCRIPT.read_text()
+        for word in ("spotifycdn", "def fetch", "tarfile", "XDG_DOWNLOAD_DIR", "os.replace(fresh"):
+            self.assertNotIn(word, source)
 
-    def test_install_refuses_a_build_that_does_not_run(self):
-        omaplay.run_command = self.real_run_command
-        archive = self.downloaded({"soloist": "#!/bin/sh\nexit 1\n"})
-        with self.assertRaises(omaplay.Failure):
-            omaplay.install_soloist(archive)
-        self.assertFalse(os.path.exists(omaplay.soloist_path()))
-
-    def test_the_newest_archive_for_this_computer_is_found_as_browsers_name_it(self):
-        self.assertIsNone(omaplay.downloaded_archive())
-        stem = omaplay.archive_name().removesuffix(".tar.gz")
-        self.downloaded(self.build(1), age=60)
-        newest = self.downloaded(self.build(2), name=f"{stem} (1).tar.gz")
-        self.downloaded(self.build(3), name="soloist_release_osx_arm64.tar.gz")
-        link = Path(os.environ["XDG_DOWNLOAD_DIR"]) / f"{stem}(2).tar.gz"
-        link.symlink_to(newest)
-        os.utime(link, follow_symlinks=False)
-        self.assertEqual(omaplay.downloaded_archive(), newest)
-
-    def test_update_installs_a_newer_downloaded_build(self):
-        omaplay.run_command = self.real_run_command
-        self.downloaded(self.build(1797000000), age=60)
-        omaplay.install_soloist(omaplay.downloaded_archive())
-        self.downloaded(self.build(1798000000), name=omaplay.archive_name().replace(".tar", " (1).tar"))
+    def test_setup_without_soloist_opens_spotifys_page_and_installs_nothing(self):
         opened = self.open_browser_calls()
-        omaplay.soloist_update()
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(omaplay.Failure) as caught:
+            omaplay.soloist_setup()
+        self.assertEqual(caught.exception.code, "soloist_missing")
+        self.assertEqual(opened, [omaplay.SOLOIST_PAGE])
+        self.assertFalse(os.path.exists(omaplay.unit_path()))
+        self.assertEqual(self.commands, [])
+
+    def test_update_restarts_the_service_on_a_newer_build(self):
+        omaplay.run_command = self.real_run_command
+        self.install_fake_soloist(1797000000)
+        omaplay.record_build()
+        self.install_fake_soloist(1798000000)
+        restarts = []
+        omaplay.systemctl = lambda *args: restarts.append(args) or (0, "", "")
+        self.addCleanup(setattr, omaplay, "systemctl", self.real_systemctl)
+        opened = self.open_browser_calls()
+        self.assertTrue(omaplay.soloist_update()["installed"])
+        self.assertIn(("restart", omaplay.SOLOIST_UNIT), restarts)
         self.assertEqual(opened, [])
-        self.assertEqual(omaplay.installed_build(), 1798000000)
+        self.assertEqual(omaplay.recorded_build(), 1798000000)
 
     def test_update_without_a_newer_build_opens_spotifys_page(self):
         omaplay.run_command = self.real_run_command
-        omaplay.install_soloist(self.downloaded(self.build(1798000000)))
+        path = self.install_fake_soloist(1798000000)
+        omaplay.record_build()
         opened = self.open_browser_calls()
-        self.assertEqual(omaplay.soloist_update(), {"ok": True, "download": True, "archive": omaplay.archive_name()})
+        self.assertEqual(omaplay.soloist_update(), {"ok": True, "download": True, "binary": path})
         self.assertEqual(opened, [omaplay.SOLOIST_PAGE])
-        self.assertEqual(omaplay.installed_build(), 1798000000)
 
-    def test_omaplay_never_fetches_soloist_itself(self):
-        source = SCRIPT.read_text()
-        self.assertNotIn("spotifycdn", source)
-        self.assertNotIn("def fetch", source)
+    def test_update_without_soloist_says_so(self):
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.soloist_update()
+        self.assertEqual(caught.exception.code, "soloist_missing")
 
     def test_unit_runs_this_build_and_stops_on_expiry(self):
+        self.install_fake_soloist()
         omaplay.write_unit()
         unit = Path(omaplay.unit_path()).read_text()
+        self.assertTrue(unit.startswith(omaplay.UNIT_MARK + "\n"))
         self.assertIn(f'ExecStart="{omaplay.soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0', unit)
         self.assertIn("RestartPreventExitStatus=10", unit)
 
+    def test_unit_without_omaplays_mark_is_left_alone(self):
+        self.install_fake_soloist()
+        path = Path(omaplay.unit_path())
+        path.parent.mkdir(parents=True)
+        path.write_text("[Service]\nExecStart=/home/me/my-soloist --my-flags\n")
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.write_unit()
+        self.assertEqual(caught.exception.code, "soloist_unit")
+        self.assertEqual(path.read_text(), "[Service]\nExecStart=/home/me/my-soloist --my-flags\n")
+
+    def test_unit_omaplay_wrote_is_replaced(self):
+        self.install_fake_soloist()
+        omaplay.write_unit()
+        path = Path(omaplay.unit_path())
+        path.write_text(path.read_text() + "# old\n")
+        omaplay.write_unit()
+        self.assertEqual(path.read_text(), omaplay.unit_text())
+
     real_run_command = staticmethod(omaplay.run_command)
+    real_systemctl = staticmethod(omaplay.systemctl)
 
 
 # The shape of the real /me/player/devices answer on 2026-12-21, IDs shortened.
@@ -905,9 +900,10 @@ class Hardening(TempState):
                 omaplay.NoRedirects().redirect_request(request, None, 302, "Found", {}, target)
 
     def test_the_unit_is_replaced_whole_and_never_through_a_link(self):
+        self.install_fake_soloist()
         unit = Path(omaplay.unit_path())
         unit.parent.mkdir(parents=True)
-        unit.write_text("old")
+        unit.write_text(omaplay.UNIT_MARK + "\nold")
         omaplay.write_unit()
         self.assertIn("ExecStart=", unit.read_text())
         self.assertEqual(unit.stat().st_mode & 0o777, 0o644)

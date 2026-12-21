@@ -137,32 +137,41 @@ in again, type `/login`. `/account` shows how many days are left.
 
 ## Set up Soloist
 
-You need a Spotify Premium account. Type `/soloist setup`. A terminal opens and:
+You need a Spotify Premium account. Omaplay doesn't install Soloist: you do, once.
 
-1. opens [Spotify's Soloist download page](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
-   Download the Linux archive for this computer, such as
-   `soloist_release_x86_64.tar.gz`. When it lands in your downloads folder, Omaplay
-   takes the `soloist` program out of it and checks that it runs,
-2. asks for a Soloist API key: generate one at the
-   [Soloist API key page](https://developer.spotify.com/dashboard/soloist) and paste it.
-   Soloist reads it without showing it and stores it itself, in `~/.local/share/soloist`,
-3. installs and starts `omaplay-soloist.service`, a systemd user service that starts
-   Soloist when you log in,
-4. waits while you pair it once: on your phone, on the same network, open Spotify, tap
-   the devices icon and pick "*hostname* Soloist".
+1. Download the Linux build for this computer, such as `soloist_release_x86_64.tar.gz`,
+   from [Spotify's Soloist download page](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
+2. Put its `soloist` program on your PATH:
 
-Omaplay never downloads Soloist itself. Spotify asks that each user get it from that
-page, and publishes no checksum that would let a program check a download. You
-download it in your browser, as you would any program.
+   ```bash
+   tar -xzf ~/Downloads/soloist_release_x86_64.tar.gz -C ~/.local/bin soloist
+   ```
+
+3. Type `/soloist setup`. A terminal opens and:
+   - asks for a Soloist API key: generate one at the
+     [Soloist API key page](https://developer.spotify.com/dashboard/soloist) and paste
+     it. Soloist reads it without showing it and stores it itself, in
+     `~/.local/share/soloist`,
+   - writes and starts `omaplay-soloist.service`, a systemd user service that starts
+     Soloist when you log in,
+   - waits while you pair it once: on your phone, on the same network, open Spotify,
+     tap the devices icon and pick "*hostname* Soloist".
+
+Omaplay runs the `soloist` on your PATH and nothing else. Spotify asks that each user
+get Soloist from that page, and publishes no checksum that would let a program check a
+download, so Omaplay never downloads, unpacks or replaces it.
+
+The service file starts with a line saying Omaplay wrote it. `/soloist setup` replaces
+only a file with that line: delete the line to keep your own changes, and setup leaves
+the file alone.
 
 Spotify stops each Soloist build working 90 days after it was built. Two weeks before
-the end, Omaplay warns you when you open it: type `/soloist update`. If a newer archive
-is in your downloads folder, Omaplay installs it and restarts Soloist; if not, it
-opens the download page, and you type `/soloist update` again once the download is
-done.
+the end, Omaplay warns you when you open it: type `/soloist update`. It opens the
+download page; download the new build and replace your `soloist` with its one, then
+type `/soloist update` again, and Omaplay restarts Soloist on the new build.
 
-Soloist's files: the program in `~/.local/share/omaplay/soloist/`, its key and pairing
-in `~/.local/share/soloist/`, the service in
+Soloist's files: the program where you put it, its key and pairing in
+`~/.local/share/soloist/`, the service in
 `~/.config/systemd/user/omaplay-soloist.service`. To remove it:
 `systemctl --user disable --now omaplay-soloist`, trash those three, then run
 `systemctl --user daemon-reload`.

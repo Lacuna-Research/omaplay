@@ -41,8 +41,8 @@ Spotify Soloist, the headless player Omaplay plays on first:
                               shuffle on|off, repeat off|context|track
 
 Files: the client ID in $XDG_CONFIG_HOME/omaplay/config.json, the tokens in
-$XDG_STATE_HOME/omaplay/token.json (mode 600), Soloist in
-$XDG_DATA_HOME/omaplay/soloist/. Soloist keeps its own key and pairing in
+$XDG_STATE_HOME/omaplay/token.json (mode 600). Soloist is the `soloist` on PATH,
+which the user installs; it keeps its own key and pairing in
 ~/.local/share/soloist. Standard library only.
 """
 
@@ -55,7 +55,6 @@ import http.client
 import http.server
 import json
 import os
-import platform
 import re
 import secrets
 import shutil
@@ -63,7 +62,6 @@ import socket
 import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 import unicodedata
@@ -848,7 +846,7 @@ def list_devices():
     Omaplay adds it from Soloist itself, as the device ID "soloist"."""
     token = access_token()
     listed = []
-    local_soloist = os.path.isfile(soloist_path())
+    local_soloist = bool(soloist_path())
     if local_soloist:
         code, out, _ = soloist_ctl("status")
         listed.append({"id": "soloist", "name": soloist_name(), "code": "", "type": "Speaker",
@@ -999,21 +997,18 @@ def repeat(mode=""):
 # ---- Soloist ----------------------------------------------------------------
 
 # Spotify asks that users download Soloist from this page themselves, and
-# publishes no checksum for it, so Omaplay never downloads it.
+# publishes no checksum for it. So Omaplay never downloads or installs it: the
+# user puts `soloist` on their PATH, and Omaplay only runs that one.
 SOLOIST_PAGE = "https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates"
-SOLOIST_ARCHIVES = {
-    "x86_64": "soloist_release_x86_64.tar.gz",
-    "aarch64": "soloist_release_arm64.tar.gz",
-    "armv7l": "soloist_release_arm32.tar.gz",
-}
 # Spotify stops each build working 90 days after its build date.
 SOLOIST_LIFETIME = 90 * 86400
 SOLOIST_UNIT = "omaplay-soloist.service"
+# The first line of the unit Omaplay writes. Setup replaces only a unit that
+# starts with it, so a user's own unit, or one they changed, is left alone.
+UNIT_MARK = "# Written by Omaplay: /soloist setup replaces this file. Delete this line to keep your changes."
 SOLOIST_WAIT = 15
 SOLOIST_LOGIN_WAIT = 5
 PAIR_WAIT = 300
-DOWNLOAD_WAIT = 600
-MAX_ARCHIVE = 200 * 1024 * 1024
 CTL_COMMANDS = {
     "play": (0, 1), "pause": (0, 0), "next": (0, 0), "prev": (0, 0),
     "volume": (1, 1), "shuffle": (1, 1), "repeat": (1, 1),
@@ -1022,8 +1017,15 @@ CTL_CHOICES = {"shuffle": ("on", "off"), "repeat": ("off", "context", "track")}
 
 
 def soloist_path():
-    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "omaplay", "soloist", "soloist")
+    """The soloist on PATH, as an absolute path, or "" when there is none."""
+    found = shutil.which("soloist")
+    return os.path.abspath(found) if found else ""
+
+
+def build_path():
+    """Where Omaplay keeps the build it last started, to tell a new one apart."""
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(base, "omaplay", "soloist-build")
 
 
 def unit_path():
@@ -1073,71 +1075,6 @@ def soloist_status():
     }
 
 
-def downloads_dir():
-    """Where the browser saves downloads: XDG's download folder, else ~/Downloads."""
-    if os.environ.get("XDG_DOWNLOAD_DIR"):
-        return os.environ["XDG_DOWNLOAD_DIR"]
-    if shutil.which("xdg-user-dir"):
-        code, out, _ = run_command(["xdg-user-dir", "DOWNLOAD"], timeout=5)
-        folder = out.strip()
-        if code == 0 and os.path.isdir(folder) and os.path.realpath(folder) != os.path.realpath(os.path.expanduser("~")):
-            return folder
-    return os.path.expanduser("~/Downloads")
-
-
-def archive_name():
-    name = SOLOIST_ARCHIVES.get(platform.machine())
-    if not name:
-        raise Failure("soloist_arch", f"no Soloist build for {platform.machine()}")
-    return name
-
-
-def downloaded_archive():
-    """The newest Soloist archive for this computer in the downloads folder, as
-    the browser saved it ("soloist_release_x86_64 (1).tar.gz" too), or None."""
-    stem = archive_name().removesuffix(".tar.gz")
-    pattern = re.compile(re.escape(stem) + r"[ ()0-9_-]*\.tar\.gz")
-    folder = downloads_dir()
-    try:
-        names = os.listdir(folder)
-    except OSError:
-        return None
-    found = []
-    for name in names:
-        path = os.path.join(folder, name)
-        if pattern.fullmatch(name) and os.path.isfile(path) and not os.path.islink(path):
-            found.append((os.path.getmtime(path), path))
-    return max(found)[1] if found else None
-
-
-def install_soloist(archive, newer_than=0):
-    """Puts the archive's one executable in place. Returns its version line, or
-    None when its build is not newer than newer_than (a build epoch)."""
-    target = soloist_path()
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    if os.path.getsize(archive) > MAX_ARCHIVE:
-        raise Failure("soloist_archive", "the archive is larger than any Soloist build")
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(target)) as tmp:
-        try:
-            with tarfile.open(archive) as tar:
-                member = tar.getmember("soloist")
-                if not member.isfile() or member.size > MAX_ARCHIVE:
-                    raise Failure("soloist_archive", "the archive's soloist is not a file of the expected size")
-                tar.extract(member, tmp, filter="data")
-        except (tarfile.TarError, KeyError, OSError) as e:
-            raise Failure("soloist_archive", f"unexpected archive: {e}") from e
-        fresh = os.path.join(tmp, "soloist")
-        os.chmod(fresh, 0o755)
-        code, out, err = run_command([fresh, "--version"], timeout=10)
-        epoch = build_epoch(out)
-        if code != 0 or not epoch:
-            raise Failure("soloist_archive", f"the build in the archive does not run: {err.strip()[:200]}")
-        if epoch <= newer_than:
-            return None
-        os.replace(fresh, target)
-    return out.strip()
-
-
 def unit_quote(value):
     """A path as one quoted systemd argument: %, $, \\ and " lose their meaning."""
     if "\n" in value or "\r" in value:
@@ -1148,7 +1085,7 @@ def unit_quote(value):
 
 def write_unit():
     """Installs the unit whole, with a rename. Anything at its path other than
-    the user's own regular file, a link for one, is left alone."""
+    a unit Omaplay wrote, with UNIT_MARK still on its first line, is left alone."""
     path = unit_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     try:
@@ -1157,6 +1094,11 @@ def write_unit():
         existing = None
     if existing and (not stat.S_ISREG(existing.st_mode) or existing.st_uid != os.getuid()):
         raise Failure("soloist_unit", f"{path} exists and is not a file of yours: move it away first")
+    if existing:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            if f.readline().rstrip("\n") != UNIT_MARK:
+                raise Failure("soloist_unit", f"{path} is not one Omaplay wrote, so it is left as it is: "
+                              "move it away to let setup write its own")
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -1170,7 +1112,8 @@ def write_unit():
 
 
 def unit_text():
-    return f"""[Unit]
+    return f"""{UNIT_MARK}
+[Unit]
 Description=Spotify Soloist, the headless player Omaplay plays on
 After=pipewire.service pipewire-pulse.service
 
@@ -1190,7 +1133,7 @@ def ensure_soloist():
     """Starts Soloist if it is installed but stopped, and makes it the active
     device. False when it isn't installed or isn't paired, so the caller falls
     back to the Spotify app."""
-    if not os.path.isfile(soloist_path()):
+    if not soloist_path():
         return False
     started = False
     deadline = time.time() + SOLOIST_WAIT
@@ -1245,53 +1188,57 @@ def soloist_control(args):
     raise Failure("api", (err or out).strip()[:300])
 
 
-def installed_build():
+def binary_build():
     code, out, _ = run_command([soloist_path(), "--version"], timeout=10)
     return build_epoch(out) if code == 0 else 0
 
 
+def recorded_build():
+    try:
+        with open(build_path(), encoding="utf-8") as f:
+            return int(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def record_build():
+    os.makedirs(os.path.dirname(build_path()), exist_ok=True)
+    with open(build_path(), "w", encoding="utf-8") as f:
+        f.write(str(binary_build()))
+
+
 def soloist_update():
-    """Installs a newer build from the downloads folder. Without one, opens
-    Spotify's download page so the user can get it."""
-    if not os.path.isfile(soloist_path()):
+    """Restarts the service on a newer build the user put in place. Without
+    one, opens Spotify's download page so the user can get it."""
+    if not soloist_path():
         raise Failure("soloist_missing", "Soloist is not installed")
-    archive = downloaded_archive()
-    if not archive or not install_soloist(archive, newer_than=installed_build()):
+    if binary_build() <= recorded_build():
         open_browser(SOLOIST_PAGE)
-        return {"ok": True, "download": True, "archive": archive_name()}
+        return {"ok": True, "download": True, "binary": soloist_path()}
     if systemctl("is-enabled", "--quiet", SOLOIST_UNIT)[0] == 0:
         systemctl("restart", SOLOIST_UNIT)
+    record_build()
     return soloist_status()
-
-
-def wait_for_archive():
-    """Opens Spotify's download page and waits for the browser to save the archive."""
-    print(f"Omaplay doesn't download Soloist itself. Spotify's download page is opening:\n"
-          f"download {archive_name()} there.", flush=True)
-    open_browser(SOLOIST_PAGE)
-    print(f"Waiting for it in {downloads_dir()} (10 minutes)...", flush=True)
-    deadline = time.time() + DOWNLOAD_WAIT
-    while time.time() < deadline:
-        archive = downloaded_archive()
-        if archive:
-            return archive
-        time.sleep(2)
-    raise Failure("soloist_archive", f"no {archive_name()} arrived in {downloads_dir()}")
 
 
 def soloist_setup():
     """Interactive, in a terminal: prints for a person, not JSON."""
     print("Spotify Soloist for Omaplay")
     print("By using Soloist you accept Spotify's Terms of Use: https://www.spotify.com/legal/end-user-agreement/\n")
-    if not os.path.isfile(soloist_path()):
-        archive = downloaded_archive() or wait_for_archive()
-        print(f"Installing from {archive}...")
-        print(install_soloist(archive), flush=True)
+    if not soloist_path():
+        print("Omaplay doesn't install Soloist: Spotify's download page is opening.\n"
+              "Download the Linux build for this computer there, then put its soloist\n"
+              "program on your PATH, for example:\n\n"
+              "  tar -xzf ~/Downloads/soloist_release_x86_64.tar.gz -C ~/.local/bin soloist\n\n"
+              "Then type /soloist setup again.", flush=True)
+        open_browser(SOLOIST_PAGE)
+        raise Failure("soloist_missing", "Soloist is not on PATH")
     print("\nGenerate an API key at https://developer.spotify.com/dashboard/soloist (needs Premium).", flush=True)
     # Soloist reads the key from this terminal, so it never passes through Omaplay.
     if subprocess.run([soloist_path(), "setup-api-key"], check=False).returncode != 0:
         raise Failure("soloist_key", "Soloist did not accept the key")
     write_unit()
+    record_build()
     systemctl("daemon-reload")
     systemctl("enable", SOLOIST_UNIT)
     systemctl("restart", SOLOIST_UNIT)
