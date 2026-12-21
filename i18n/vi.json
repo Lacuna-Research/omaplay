@@ -71,6 +71,7 @@
   "cast.playing": "Đang phát",
   "cast.unnamed": "Thiết bị nhận không tên (%1)",
   "cast.none": "Spotify không thấy thiết bị nào. Hãy mở Spotify trên thiết bị, hoặc đánh thức nó, rồi thử lại.",
+  "status.castUnavailable": "%1 không phản hồi nên nhạc phát tại đây. Thiết bị vẫn được chọn.",
   "error.api": "Spotify từ chối: %1",
   "error.state": "Không đọc được thông tin đăng nhập hoặc cài đặt đã lưu của Omaplay: %1",
   "error.internal": "Omaplay gặp lỗi: %1",

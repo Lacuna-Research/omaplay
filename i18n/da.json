@@ -74,6 +74,7 @@
   "cast.playing": "Afspiller",
   "cast.unnamed": "Navnløs modtager (%1)",
   "cast.none": "Spotify kan ikke se nogen enheder. Åbn Spotify på enheden, eller væk den, og prøv igen.",
+  "status.castUnavailable": "%1 svarede ikke, så det afspilles her. Enheden forbliver valgt.",
   "error.api": "Spotify afviste: %1",
   "error.state": "Kan ikke læse Omaplays gemte login eller indstillinger: %1",
   "error.internal": "Omaplay ramte en fejl: %1",

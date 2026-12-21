@@ -77,6 +77,7 @@
   "cast.playing": "En lecture",
   "cast.unnamed": "Récepteur sans nom (%1)",
   "cast.none": "Spotify ne voit aucun appareil. Ouvrez Spotify sur l’appareil, ou réveillez-le, puis réessayez.",
+  "status.castUnavailable": "%1 n’a pas répondu, la lecture se fait donc ici. L’appareil reste sélectionné.",
   "error.api": "Spotify a refusé : %1",
   "error.state": "Impossible de lire la connexion ou les réglages enregistrés d’Omaplay : %1",
   "error.internal": "Omaplay a rencontré un bug : %1",

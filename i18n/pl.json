@@ -80,6 +80,7 @@
   "cast.playing": "Odtwarzanie",
   "cast.unnamed": "Odbiornik bez nazwy (%1)",
   "cast.none": "Spotify nie widzi żadnych urządzeń. Otwórz Spotify na urządzeniu lub je wybudź i spróbuj ponownie.",
+  "status.castUnavailable": "%1 nie odpowiada, więc odtwarzanie idzie tutaj. Urządzenie pozostaje wybrane.",
   "error.api": "Spotify odmówiło: %1",
   "error.state": "Nie można odczytać zapisanego logowania ani ustawień Omaplay: %1",
   "error.internal": "Omaplay napotkał błąd: %1",

@@ -77,6 +77,7 @@
   "cast.playing": "Tocando",
   "cast.unnamed": "Receptor sem nome (%1)",
   "cast.none": "O Spotify não vê nenhum dispositivo. Abra o Spotify no dispositivo, ou ative-o, e tente de novo.",
+  "status.castUnavailable": "%1 não respondeu, então toca aqui. Continua sendo seu dispositivo.",
   "error.api": "O Spotify recusou: %1",
   "error.state": "Não foi possível ler o login ou as configurações salvas do Omaplay: %1",
   "error.internal": "O Omaplay encontrou um bug: %1",

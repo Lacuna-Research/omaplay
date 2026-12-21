@@ -77,6 +77,7 @@
   "cast.playing": "Pušta se",
   "cast.unnamed": "Prijemnik bez imena (%1)",
   "cast.none": "Spotify ne vidi nijedan uređaj. Otvori Spotify na uređaju, ili ga probudi, i pokušaj ponovno.",
+  "status.castUnavailable": "%1 nije odgovorio, pa se reproducira ovdje. Uređaj ostaje odabran.",
   "error.api": "Spotify je odbio: %1",
   "error.state": "Ne mogu pročitati spremljenu prijavu ili postavke Omaplaya: %1",
   "error.internal": "Omaplay je naišao na grešku: %1",

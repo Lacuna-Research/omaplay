@@ -80,6 +80,7 @@
   "cast.playing": "Predvaja se",
   "cast.unnamed": "Sprejemnik brez imena (%1)",
   "cast.none": "Spotify ne vidi nobene naprave. Odpri Spotify na napravi ali jo prebudi in poskusi znova.",
+  "status.castUnavailable": "%1 se ni odzval, zato se predvaja tukaj. Naprava ostane izbrana.",
   "error.api": "Spotify je zavrnil: %1",
   "error.state": "Shranjene prijave ali nastavitev Omaplaya ni mogoče prebrati: %1",
   "error.internal": "Omaplay je naletel na napako: %1",

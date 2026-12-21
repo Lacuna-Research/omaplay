@@ -74,6 +74,7 @@
   "cast.playing": "Tumutugtog",
   "cast.unnamed": "Receiver na walang pangalan (%1)",
   "cast.none": "Walang nakikitang device ang Spotify. Buksan ang Spotify sa device, o gisingin ito, at subukan ulit.",
+  "status.castUnavailable": "Hindi sumagot ang %1, kaya dito ito tumutugtog. Mananatili itong napiling device.",
   "error.api": "Tumanggi ang Spotify: %1",
   "error.state": "Hindi mabasa ang naka-save na sign-in o mga setting ng Omaplay: %1",
   "error.internal": "May bug na tumama sa Omaplay: %1",

@@ -74,6 +74,7 @@
   "cast.playing": "Läuft",
   "cast.unnamed": "Unbenannter Empfänger (%1)",
   "cast.none": "Spotify sieht keine Geräte. Öffne Spotify auf dem Gerät oder wecke es auf und versuche es erneut.",
+  "status.castUnavailable": "%1 hat nicht geantwortet, daher läuft es hier. Das Gerät bleibt ausgewählt.",
   "error.api": "Spotify hat abgelehnt: %1",
   "error.state": "Die gespeicherte Anmeldung oder die Einstellungen von Omaplay sind nicht lesbar: %1",
   "error.internal": "Omaplay hat einen Fehler: %1",

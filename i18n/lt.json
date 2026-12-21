@@ -77,6 +77,7 @@
   "cast.playing": "Groja",
   "cast.unnamed": "Receiveris be pavadinimo (%1)",
   "cast.none": "Spotify nemato jokių įrenginių. Atidarykite Spotify įrenginyje arba jį pažadinkite ir bandykite dar kartą.",
+  "status.castUnavailable": "%1 neatsakė, todėl groja čia. Įrenginys lieka pasirinktas.",
   "error.api": "Spotify atsisakė: %1",
   "error.state": "Nepavyksta nuskaityti Omaplay išsaugoto prisijungimo ar nustatymų: %1",
   "error.internal": "Omaplay susidūrė su klaida: %1",

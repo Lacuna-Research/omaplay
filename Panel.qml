@@ -380,6 +380,11 @@ Panel {
     // The panel closed or opened again since this started: closing it or
     // showing a list now would land on what the user is doing next.
     if (!root.opened || job.openedAs !== root.openSerial) return
+    if (command === "play" && result.unavailable !== undefined) {
+      done()
+      report(strings.t("status.castUnavailable").arg(String(result.unavailable)), false, true)
+      return
+    }
     if (command === "play" || command === "repeat" || command === "player" || command === "cast") { done(); return }
     if (command === "queue") {
       var queued = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title

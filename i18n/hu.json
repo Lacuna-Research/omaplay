@@ -74,6 +74,7 @@
   "cast.playing": "Szól",
   "cast.unnamed": "Névtelen vevő (%1)",
   "cast.none": "A Spotify nem lát eszközt. Nyisd meg a Spotify-t az eszközön, vagy ébreszd fel, és próbáld újra.",
+  "status.castUnavailable": "%1 nem válaszolt, ezért itt szól. Az eszköz kiválasztva marad.",
   "error.api": "A Spotify elutasította: %1",
   "error.state": "Az Omaplay mentett bejelentkezése vagy beállításai nem olvashatók: %1",
   "error.internal": "Az Omaplay hibába ütközött: %1",

@@ -507,6 +507,24 @@ def device_id(token):
     raise Failure("device", "Spotify did not show up as a device")
 
 
+def cast_path():
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(base, "omaplay", "cast.json")
+
+
+def chosen_device():
+    """The device /cast picked, as {"id", "name"}, or None for Soloist first."""
+    chosen = read_json(cast_path())
+    if isinstance(chosen, dict) and re.fullmatch(r"[A-Za-z0-9]{1,64}", str(chosen.get("id", ""))):
+        return {"id": chosen["id"], "name": str(chosen.get("name", ""))[:100]}
+    return None
+
+
+def unavailable(status):
+    # Spotify answers 404 for a device that is off, asleep or gone.
+    return status == 404
+
+
 def play(query, kind=""):
     query = " ".join(query.split())[:MAX_QUERY]
     if not query:
@@ -521,10 +539,20 @@ def play(query, kind=""):
     found_kind, item = match
     title, by = describe(found_kind, item)
     result = {"ok": True, "type": found_kind, "title": title, "by": by}
-    # Soloist first; the Spotify app, or whatever Spotify is playing on, after.
+    body = {"uris": [item["uri"]]} if found_kind == "track" else {"context_uri": item["uri"]}
+    # The device /cast picked, while it answers; then Soloist; then the Spotify
+    # app, or whatever Spotify is playing on.
+    chosen = chosen_device()
+    if chosen:
+        url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": chosen["id"]})
+        status, payload = request("PUT", url, body=body, token=token)
+        if status in (200, 202, 204):
+            return dict(result, player="cast", device=chosen["name"])
+        if not unavailable(status):
+            raise api_error(status, payload)
+        result["unavailable"] = chosen["name"]
     if ensure_soloist() and soloist_ctl("play", item["uri"])[0] == 0:
         return dict(result, player="soloist")
-    body = {"uris": [item["uri"]]} if found_kind == "track" else {"context_uri": item["uri"]}
     target = device_id(token)
     url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": target})
     status, payload = request("PUT", url, body=body, token=token)
@@ -601,15 +629,23 @@ def list_devices():
 
 
 def cast(device):
+    """Moves playback to the device and keeps it as the one new songs play on,
+    until another cast. Soloist is the default, so casting to it forgets the choice."""
     if not re.fullmatch(r"[A-Za-z0-9]{1,64}", device or ""):
         raise Failure("usage", "cast takes a device ID")
     if device == "soloist":
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(cast_path())
         # Soloist takes over on its own: start it if needed, activate, play.
         return soloist_control(["play"])
     token = access_token()
     status, payload = request("PUT", API + "/me/player", body={"device_ids": [device], "play": True}, token=token)
     if status not in (200, 202, 204):
         raise api_error(status, payload)
+    names = [device_label(d) for d in devices(token) if isinstance(d, dict) and d.get("id") == device]
+    # A name to report it by: its own, the start of its code, or of its ID.
+    name = (names[0][0] or names[0][1]) if names else device[:4]
+    write_private_json(cast_path(), {"id": device, "name": name})
     return {"ok": True}
 
 
@@ -670,6 +706,12 @@ def player(args):
     if command == "pause":
         return call("PUT", "pause")
     state = playback_state(token)
+    if state is None and command in ("play", "toggle") and (chosen := chosen_device()):
+        status, payload = request("PUT", API + "/me/player", body={"device_ids": [chosen["id"]], "play": True}, token=token)
+        if status in (200, 202, 204):
+            return {"ok": True}
+        if not unavailable(status):
+            raise api_error(status, payload)
     if state is None:
         if command in ("play", "toggle") and ensure_soloist():
             return soloist_control(["play"])

@@ -83,6 +83,7 @@
   "cast.playing": "Ag seinm",
   "cast.unnamed": "Glacadóir gan ainm (%1)",
   "cast.none": "Ní fheiceann Spotify aon ghléas. Oscail Spotify ar an ngléas, nó músclaigh é, agus bain triail eile as.",
+  "status.castUnavailable": "Níor fhreagair %1, mar sin seinntear anseo é. Fanann sé mar do ghléas roghnaithe.",
   "error.api": "Dhiúltaigh Spotify: %1",
   "error.state": "Ní féidir síniú isteach nó socruithe sábháilte Omaplay a léamh: %1",
   "error.internal": "Bhuail Omaplay le fabht: %1",

@@ -74,6 +74,7 @@
   "cast.playing": "Spelar",
   "cast.unnamed": "Namnlös mottagare (%1)",
   "cast.none": "Spotify ser inga enheter. Öppna Spotify på enheten, eller väck den, och försök igen.",
+  "status.castUnavailable": "%1 svarade inte, så det spelas här. Enheten förblir vald.",
   "error.api": "Spotify nekade: %1",
   "error.state": "Kan inte läsa Omaplays sparade inloggning eller inställningar: %1",
   "error.internal": "Omaplay stötte på en bugg: %1",

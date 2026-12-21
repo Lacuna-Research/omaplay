@@ -506,9 +506,55 @@ class Cast(TempState):
         self.assertEqual(self.ctl_calls(), [["activate"], ["play"]])
 
     def test_cast_moves_playback_and_plays(self):
-        self.fake(lambda *a: (204, None))
+        self.fake(lambda m, url, f, b: (200, DEVICES) if url.endswith("/devices") else (204, None))
         omaplay.cast("bbb2")
-        self.assertEqual(self.calls, [("PUT", omaplay.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True})])
+        self.assertEqual(self.calls[0], ("PUT", omaplay.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True}))
+
+    def sticky_remote(self, unavailable=()):
+        """Spotify with nothing playing: plays on any device but those listed."""
+        def handler(method, url, form, body):
+            if url.endswith("/devices"):
+                return 200, DEVICES
+            if "/search?" in url:
+                return 200, AIC_RESULTS
+            if method == "PUT" and any(f"device_id={d}" in url for d in unavailable):
+                return 404, {"error": {"status": 404, "message": "Device not found"}}
+            return 204, None
+        return handler
+
+    def play_puts(self):
+        return [url.split("?")[1] for method, url, _, _ in self.calls if method == "PUT" and "/me/player/play?" in url]
+
+    def test_a_cast_device_stays_chosen_for_the_next_song(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (0, "", ""))
+        self.fake(self.sticky_remote())
+        omaplay.cast("bbb2")
+        result = omaplay.play("alice in chains unplugged")
+        self.assertEqual((result["player"], result["device"]), ("cast", "Living Room"))
+        self.assertEqual(self.play_puts(), ["device_id=bbb2"])
+        self.assertNotIn(["play", "spotify:album:unplugged"], self.ctl_calls())
+
+    def test_an_unavailable_cast_device_plays_here_and_stays_chosen(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (0, "", ""))
+        self.fake(self.sticky_remote())
+        omaplay.cast("bbb2")
+        self.fake(self.sticky_remote(unavailable=("bbb2",)))
+        result = omaplay.play("alice in chains unplugged")
+        self.assertEqual((result["player"], result["unavailable"]), ("soloist", "Living Room"))
+        self.fake(self.sticky_remote())
+        self.assertEqual(omaplay.play("alice in chains unplugged")["player"], "cast")
+
+    def test_casting_to_soloist_forgets_the_chosen_device(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (0, "", ""))
+        self.fake(self.sticky_remote())
+        omaplay.cast("bbb2")
+        omaplay.cast("soloist")
+        self.calls.clear()
+        self.assertEqual(omaplay.play("alice in chains unplugged")["player"], "soloist")
+        self.assertEqual(self.play_puts(), [])
 
     def test_cast_refuses_a_malformed_id_without_a_request(self):
         self.fake(lambda *a: self.fail("no request expected"))
@@ -564,6 +610,16 @@ class RemotePlayer(TempState):
         self.fake(self.remote)
         self.assertEqual(omaplay.player(["play"]), {"ok": True})
         self.assertEqual(self.ctl_calls()[-1], ["play"])
+
+    def test_play_with_nothing_playing_resumes_on_the_chosen_cast_device(self):
+        self.state = None
+        self.install_fake_soloist()
+        self.fake(lambda m, url, f, b: (200, DEVICES) if url.endswith("/devices") else self.remote(m, url, f, b))
+        omaplay.cast("bbb2")
+        self.calls.clear()
+        self.assertEqual(omaplay.player(["play"]), {"ok": True})
+        self.assertEqual(self.calls[-1], ("PUT", omaplay.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True}))
+        self.assertNotIn(["play"], self.ctl_calls())
 
     def test_next_with_nothing_playing_reports_no_device(self):
         self.state = None
