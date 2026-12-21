@@ -83,6 +83,16 @@ class TempState(unittest.TestCase):
             return handler(list(argv))
         omaplay.run_command = run_command
 
+    def fake_clock(self):
+        """Sleeping moves a fake clock, so waits end at once but in order."""
+        clock = [1_000_000.0]
+        real_time, real_sleep = omaplay.time.time, omaplay.time.sleep
+        omaplay.time.time = lambda: clock[0]
+        omaplay.time.sleep = lambda seconds: clock.__setitem__(0, clock[0] + seconds)
+        self.addCleanup(setattr, omaplay.time, "time", real_time)
+        self.addCleanup(setattr, omaplay.time, "sleep", real_sleep)
+        return clock
+
     def install_fake_soloist(self):
         path = Path(omaplay.soloist_path())
         path.parent.mkdir(parents=True)
@@ -510,6 +520,85 @@ class RemotePlayer(TempState):
         self.state = dict(self.state, item=track("Time", "Pink Floyd", "spotify:track:t"), device={"name": "Living Room"})
         self.fake(self.remote)
         self.assertEqual(omaplay.now(), {"ok": True, "title": "Time", "by": "Pink Floyd", "device": "Living Room", "playing": True})
+
+
+class Hardening(TempState):
+    def test_private_writes_leave_no_temp_files_even_when_they_fail(self):
+        path = omaplay.token_path()
+        omaplay.write_private_json(path, {"a": 1})
+        with self.assertRaises(TypeError):
+            omaplay.write_private_json(path, {"a": object()})
+        self.assertEqual(os.listdir(os.path.dirname(path)), ["token.json"])
+        self.assertEqual(json.loads(Path(path).read_text()), {"a": 1})
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+
+    def test_two_runs_at_once_refresh_the_sign_in_once(self):
+        import threading
+        self.write_token()
+        refreshes = []
+        started = threading.Event()
+
+        def handler(method, url, form, body):
+            refreshes.append(form["refresh_token"])
+            started.set()
+            time.sleep(0.2)
+            return 200, {"access_token": f"new{len(refreshes)}", "expires_in": 3600, "refresh_token": "r2"}
+        self.fake(handler)
+        results = []
+        first = threading.Thread(target=lambda: results.append(omaplay.access_token()))
+        first.start()
+        started.wait(2)
+        results.append(omaplay.access_token())
+        first.join()
+        self.assertEqual(refreshes, ["r1"])
+        self.assertEqual(sorted(results), ["new1", "new1"])
+
+    def test_an_oversized_answer_counts_as_none(self):
+        self.assertIsNone(omaplay.parse_body(b"{}" + b" " * omaplay.MAX_RESPONSE))
+        self.assertEqual(omaplay.parse_body(b'{"a": 1}'), {"a": 1})
+
+    def test_redirects_away_from_https_are_refused(self):
+        handler = omaplay.HttpsOnlyRedirects()
+        request = omaplay.urllib.request.Request("https://api.spotify.com/v1/x")
+        with self.assertRaises(omaplay.urllib.error.URLError):
+            handler.redirect_request(request, None, 302, "Found", {}, "http://example.invalid/")
+
+    def test_the_unit_quotes_a_path_systemd_would_misread(self):
+        self.assertEqual(omaplay.unit_quote('/home/a "b"/100%$x\\y'), '"/home/a \\"b\\"/100%%$$x\\\\y"')
+        with self.assertRaises(omaplay.Failure):
+            omaplay.unit_quote("/home/a\nExecStartPre=/bin/evil")
+
+    def test_a_soloist_that_never_signs_in_after_a_start_gives_up_quickly(self):
+        self.install_fake_soloist()
+        clock = self.fake_clock()
+        start = clock[0]
+        # First answer 2 (not running), then 3 (running, not signed in) for ever.
+        answers = iter([2])
+        self.fake_commands(lambda argv: ((next(answers, 3), "", "") if argv[1:2] == ["ctl"] else (1 if "is-failed" in argv else 0, "", "")))
+        self.assertFalse(omaplay.ensure_soloist())
+        self.assertLessEqual(clock[0] - start, omaplay.SOLOIST_LOGIN_WAIT + 1)
+
+    def test_a_soloist_that_exits_for_good_gives_up_at_once(self):
+        self.install_fake_soloist()
+        clock = self.fake_clock()
+        start = clock[0]
+        self.fake_commands(lambda argv: (2, "", "") if argv[1:2] == ["ctl"] else (0, "", ""))
+        self.assertFalse(omaplay.ensure_soloist())
+        self.assertLess(clock[0] - start, 2)
+
+    def test_a_token_file_of_the_wrong_shape_means_signed_out(self):
+        Path(omaplay.token_path()).parent.mkdir(parents=True)
+        Path(omaplay.token_path()).write_text("[1, 2]")
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.access_token()
+        self.assertEqual(caught.exception.code, "login")
+
+    def test_an_unexpected_error_still_answers_in_json(self):
+        Path(omaplay.config_path()).parent.mkdir(parents=True)
+        Path(omaplay.config_path()).write_text("[1, 2]")
+        result = subprocess.run([sys.executable, str(SCRIPT), "login"], capture_output=True, text=True, env=dict(os.environ), check=False)
+        answer = json.loads(result.stdout)
+        self.assertEqual((answer["ok"], answer["error"]), (False, "internal"))
 
 
 class Cli(unittest.TestCase):

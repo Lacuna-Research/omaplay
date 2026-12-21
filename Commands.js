@@ -73,7 +73,9 @@ function parse(text) {
   var command = find(word)
   if (!command) return { kind: "error", key: "error.unknownCommand", arg: "/" + word }
   if (command.arg === "none" && arg !== "") return { kind: "error", key: "error.noArgument", arg: "/" + command.name }
-  if (command.arg === "required" && arg === "") return { kind: "error", key: "error.needsArgument", arg: "/" + command.name }
+  if (command.arg === "required" && arg === "") {
+    return { kind: "error", key: command.name === "vol" ? "error.badVolume" : "error.needsArgument", arg: "/" + command.name }
+  }
 
   var name = command.name
   if (SEARCH_TYPES[name]) return { kind: "helper", args: ["play", "--type", name, arg.slice(0, MAX_QUERY)] }
