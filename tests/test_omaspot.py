@@ -385,6 +385,133 @@ class Soloist(TempState):
     real_run_command = staticmethod(omaspot.run_command)
 
 
+# The shape of the real /me/player/devices answer on 2026-12-21, IDs shortened.
+DEVICES = {"devices": [
+    {"id": "aaa1", "name": "4cf83fc760c1562a5425c697342bd7dab413452c", "type": "AVR", "is_active": False, "volume_percent": 20},
+    {"id": "bbb2", "name": "Living Room", "type": "AVR", "is_active": False, "volume_percent": 25},
+    {"id": "ccc3", "name": "lennarchy Soloist", "type": "Speaker", "is_active": True, "volume_percent": 40},
+    {"id": "ddd4", "name": "Car", "type": "Automobile", "is_restricted": True},
+    {"id": "bad id!", "name": "Odd", "type": "Speaker"},
+]}
+
+
+class Cast(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
+
+    def test_devices_lists_castable_ones_and_names_unnamed_receivers(self):
+        self.fake(lambda *a: (200, DEVICES))
+        self.assertEqual(omaspot.list_devices()["devices"], [
+            {"id": "aaa1", "name": "", "code": "4cf8", "type": "AVR", "active": False},
+            {"id": "bbb2", "name": "Living Room", "code": "", "type": "AVR", "active": False},
+            {"id": "ccc3", "name": "lennarchy Soloist", "code": "", "type": "Speaker", "active": True},
+        ])
+
+    def test_installed_soloist_comes_first_even_when_spotify_leaves_it_out(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (0, "soloist: running\n  logged in: yes\n  active device: yes\n", ""))
+        listed = [d for d in DEVICES["devices"] if d["name"] != "lennarchy Soloist"]
+        self.fake(lambda *a: (200, {"devices": listed}))
+        devices = omaspot.list_devices()["devices"]
+        self.assertEqual(devices[0], {"id": "soloist", "name": omaspot.soloist_name(), "code": "", "type": "Speaker", "active": True})
+        self.assertEqual([d["id"] for d in devices[1:]], ["aaa1", "bbb2"])
+
+    def test_spotifys_own_soloist_entry_is_not_listed_twice(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (2, "soloist: not running", ""))
+        renamed = [dict(d, name=omaspot.soloist_name()) if d["id"] == "ccc3" else d for d in DEVICES["devices"]]
+        self.fake(lambda *a: (200, {"devices": renamed}))
+        devices = omaspot.list_devices()["devices"]
+        self.assertEqual([d["id"] for d in devices], ["soloist", "aaa1", "bbb2"])
+        self.assertFalse(devices[0]["active"])
+
+    def test_cast_to_soloist_goes_through_soloist(self):
+        self.install_fake_soloist()
+        self.fake(lambda *a: self.fail("no Web API request expected"))
+        self.assertEqual(omaspot.cast("soloist"), {"ok": True})
+        self.assertEqual(self.ctl_calls(), [["activate"], ["play"]])
+
+    def test_cast_moves_playback_and_plays(self):
+        self.fake(lambda *a: (204, None))
+        omaspot.cast("bbb2")
+        self.assertEqual(self.calls, [("PUT", omaspot.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True})])
+
+    def test_cast_refuses_a_malformed_id_without_a_request(self):
+        self.fake(lambda *a: self.fail("no request expected"))
+        with self.assertRaises(omaspot.Failure):
+            omaspot.cast("bbb2&device_ids=x")
+
+    def test_unknown_device_is_a_device_error(self):
+        self.fake(lambda *a: (404, {"error": {"status": 404, "message": "Device not found"}}))
+        with self.assertRaises(omaspot.Failure) as caught:
+            omaspot.cast("gone1")
+        self.assertEqual(caught.exception.code, "api")
+
+
+class RemotePlayer(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
+        self.state = {"is_playing": True, "shuffle_state": False, "device": {"id": "bbb2", "volume_percent": 25}}
+
+    def remote(self, method, url, form, body):
+        if method == "GET" and url.endswith("/me/player"):
+            return (200, self.state) if self.state else (204, None)
+        return 204, None
+
+    def last_put(self):
+        return self.calls[-1][0], self.calls[-1][1].replace(omaspot.API + "/me/player/", "")
+
+    def test_relative_volume_starts_from_the_device_volume(self):
+        self.fake(self.remote)
+        omaspot.player(["volume", "+10"])
+        self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=35"))
+        omaspot.player(["volume", "-40"])
+        self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=0"))
+
+    def test_mute_remembers_the_volume_and_mute_again_restores_it(self):
+        self.fake(self.remote)
+        omaspot.player(["mute"])
+        self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=0"))
+        self.state["device"]["volume_percent"] = 0
+        omaspot.player(["mute"])
+        self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=25"))
+
+    def test_toggle_and_shuffle_read_the_current_state(self):
+        self.fake(self.remote)
+        omaspot.player(["toggle"])
+        self.assertEqual(self.last_put(), ("PUT", "pause"))
+        omaspot.player(["shuffle", "toggle"])
+        self.assertEqual(self.last_put(), ("PUT", "shuffle?state=true"))
+
+    def test_play_with_nothing_playing_starts_soloist(self):
+        self.state = None
+        self.install_fake_soloist()
+        self.fake(self.remote)
+        self.assertEqual(omaspot.player(["play"]), {"ok": True})
+        self.assertEqual(self.ctl_calls()[-1], ["play"])
+
+    def test_next_with_nothing_playing_reports_no_device(self):
+        self.state = None
+        self.fake(lambda m, url, f, b: (404, {"error": {"status": 404, "message": "x", "reason": "NO_ACTIVE_DEVICE"}}))
+        with self.assertRaises(omaspot.Failure) as caught:
+            omaspot.player(["next"])
+        self.assertEqual(caught.exception.code, "device")
+
+    def test_bad_player_commands_are_refused_before_any_request(self):
+        self.fake(lambda *a: self.fail("no request expected"))
+        for args in (["dance"], ["next", "now"], ["volume", "loud"], ["volume"], ["shuffle", "maybe"], []):
+            with self.subTest(args=args), self.assertRaises(omaspot.Failure) as caught:
+                omaspot.player(args)
+            self.assertEqual(caught.exception.code, "usage")
+
+    def test_now_names_the_track_and_device(self):
+        self.state = dict(self.state, item=track("Time", "Pink Floyd", "spotify:track:t"), device={"name": "Living Room"})
+        self.fake(self.remote)
+        self.assertEqual(omaspot.now(), {"ok": True, "title": "Time", "by": "Pink Floyd", "device": "Living Room", "playing": True})
+
+
 class Cli(unittest.TestCase):
     def run_cli(self, *args):
         with tempfile.TemporaryDirectory() as home:

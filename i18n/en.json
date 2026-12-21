@@ -33,13 +33,12 @@
   "error.badVolume": "Volume is 0 to 100, or +10 / -10.",
   "error.badChoice": "Choose %1.",
   "error.badClientId": "A client ID is 32 letters and digits, from your app on developer.spotify.com.",
-  "error.notRunning": "Neither Soloist nor the Spotify app is running. Type /soloist setup, or open Spotify.",
   "error.unsupported": "Spotify doesn't allow that from outside the app.",
   "error.helper": "The Omaspot helper gave no answer.",
   "error.login": "Sign in first: type /login.",
   "error.client_id": "To sign in, make an app at developer.spotify.com/dashboard with redirect URI http://127.0.0.1:8974/callback and the Web API, then type /login and its client ID.",
   "error.premium": "Spotify allows this only with Premium.",
-  "error.device": "No Spotify app to play on. Open Spotify and try again.",
+  "error.device": "Nothing is playing on any device. Type something to play, or /cast.",
   "error.notfound": "Nothing on Spotify matches that.",
   "error.quota": "This app has used up its Spotify quota for now.",
   "error.rate": "Spotify asks to slow down. Try again in a moment.",
@@ -67,5 +66,11 @@
   "error.soloist_missing": "Soloist isn't installed. Type /soloist setup.",
   "error.soloist_download": "Couldn't download Soloist from Spotify.",
   "error.soloist_arch": "Spotify has no Soloist build for this computer.",
-  "error.soloist_key": "Soloist didn't accept the API key."
+  "error.soloist_key": "Soloist didn't accept the API key.",
+  "command.cast": "Play on another device",
+  "nowPlayingOn": "%1 · %2",
+  "cast.placeholder": "Pick a device, or type to filter",
+  "cast.playing": "Playing",
+  "cast.unnamed": "Unnamed receiver (%1)",
+  "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again."
 }

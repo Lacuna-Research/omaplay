@@ -12,6 +12,12 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
                               T: track, album, artist or playlist
   omaspot repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
+  omaspot devices             the Spotify Connect devices to cast to
+  omaspot cast DEVICE_ID      move playback to that device and play
+  omaspot player CMD [ARG]    control whatever device is playing: play,
+                              pause, toggle, next, prev, mute, unmute,
+                              volume N|+N|-N, shuffle on|off|toggle
+  omaspot now                 what is playing, on any device
 
 Spotify Soloist, the headless player Omaspot plays on first:
 
@@ -471,6 +477,146 @@ def play(query, kind=""):
 
 
 REPEAT_CYCLE = {"off": "context", "context": "track", "track": "off"}
+MAX_DEVICES = 30
+
+
+def mute_path():
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(base, "omaspot", "mute.json")
+
+
+def device_label(device):
+    """Some receivers report a 40-character hex code instead of a name."""
+    name = str(device.get("name", ""))[:100]
+    if re.fullmatch(r"[0-9a-f]{32,}", name):
+        return "", name[:4]
+    return name, ""
+
+
+def soloist_name():
+    return f"{socket.gethostname()} Soloist"
+
+
+def list_devices():
+    """Spotify's Connect devices, with this computer's Soloist always first.
+    Spotify's list sometimes leaves Soloist out even while it plays, so
+    Omaspot adds it from Soloist itself, as the device ID "soloist"."""
+    token = access_token()
+    listed = []
+    local_soloist = os.path.isfile(soloist_path())
+    if local_soloist:
+        code, out, _ = soloist_ctl("status")
+        listed.append({"id": "soloist", "name": soloist_name(), "code": "", "type": "Speaker",
+                       "active": code == 0 and re.search(r"active device:\s*yes", out) is not None})
+    for d in devices(token)[:MAX_DEVICES]:
+        device = str(d.get("id") or "")
+        if not re.fullmatch(r"[A-Za-z0-9]{1,64}", device) or d.get("is_restricted"):
+            continue
+        if local_soloist and d.get("name") == soloist_name():
+            continue
+        name, code = device_label(d)
+        listed.append({
+            "id": device,
+            "name": name,
+            "code": code,
+            "type": str(d.get("type", ""))[:30],
+            "active": d.get("is_active") is True,
+        })
+    return {"ok": True, "devices": listed}
+
+
+def cast(device):
+    if not re.fullmatch(r"[A-Za-z0-9]{1,64}", device or ""):
+        raise Failure("usage", "cast takes a device ID")
+    if device == "soloist":
+        # Soloist takes over on its own: start it if needed, activate, play.
+        return soloist_control(["play"])
+    token = access_token()
+    status, payload = request("PUT", API + "/me/player", body={"device_ids": [device], "play": True}, token=token)
+    if status not in (200, 202, 204):
+        raise api_error(status, payload)
+    return {"ok": True}
+
+
+def playback_state(token):
+    """GET /me/player, or None when no device is playing."""
+    status, payload = request("GET", API + "/me/player", token=token)
+    if status == 204:
+        return None
+    if status != 200:
+        raise api_error(status, payload)
+    return payload or {}
+
+
+def now():
+    token = access_token()
+    state = playback_state(token)
+    item = (state or {}).get("item") or {}
+    if not isinstance(item, dict) or not item.get("name"):
+        return {"ok": True, "title": "", "by": "", "device": ""}
+    title, by = describe("track", item)
+    if not by and isinstance(item.get("show"), dict):
+        by = str(item["show"].get("name", ""))[:200]
+    device = (state.get("device") or {}) if isinstance(state.get("device"), dict) else {}
+    name, code = device_label(device)
+    return {"ok": True, "title": title, "by": by, "device": name or code, "playing": state.get("is_playing") is True}
+
+
+PLAYER_ARGS = {
+    "play": 0, "pause": 0, "toggle": 0, "next": 0, "prev": 0,
+    "mute": 0, "unmute": 0, "volume": 1, "shuffle": 1,
+}
+
+
+def player(args):
+    """Controls the active device through the Web API. With nothing active,
+    play and toggle start Soloist instead."""
+    if not args or args[0] not in PLAYER_ARGS or len(args) - 1 != PLAYER_ARGS[args[0]]:
+        raise Failure("usage", f"unknown player command: {' '.join(args)[:60]}")
+    command, arg = args[0], (args[1] if len(args) > 1 else "")
+    volume_change = re.fullmatch(r"([+-]?)(\d{1,3})", arg) if command == "volume" else None
+    if command == "volume" and not volume_change:
+        raise Failure("usage", "volume is 0 to 100, +N or -N")
+    if command == "shuffle" and arg not in ("on", "off", "toggle"):
+        raise Failure("usage", "shuffle is on, off or toggle")
+    token = access_token()
+
+    def call(method, path, **query):
+        url = API + "/me/player/" + path + ("?" + urllib.parse.urlencode(query) if query else "")
+        status, payload = request(method, url, token=token)
+        if status not in (200, 202, 204):
+            raise api_error(status, payload)
+        return {"ok": True}
+
+    if command == "next":
+        return call("POST", "next")
+    if command == "prev":
+        return call("POST", "previous")
+    if command == "pause":
+        return call("PUT", "pause")
+    state = playback_state(token)
+    if state is None:
+        if command in ("play", "toggle") and ensure_soloist():
+            return soloist_control(["play"])
+        raise Failure("device", "nothing is playing")
+    if command == "play":
+        return call("PUT", "play")
+    if command == "toggle":
+        return call("PUT", "pause" if state.get("is_playing") else "play")
+    if command == "shuffle":
+        on = not state.get("shuffle_state") if arg == "toggle" else arg == "on"
+        return call("PUT", "shuffle", state="true" if on else "false")
+    device = state.get("device") if isinstance(state.get("device"), dict) else {}
+    volume = int(device.get("volume_percent") or 0)
+    if command == "mute" and volume > 0:
+        write_private_json(mute_path(), {"volume": volume})
+        return call("PUT", "volume", volume_percent=0)
+    if command in ("mute", "unmute"):
+        saved = (read_json(mute_path()) or {}).get("volume")
+        return call("PUT", "volume", volume_percent=saved if isinstance(saved, int) and 0 < saved <= 100 else 50)
+    sign, amount = volume_change.group(1), int(volume_change.group(2))
+    target = amount if not sign else volume + (amount if sign == "+" else -amount)
+    return call("PUT", "volume", volume_percent=max(0, min(100, target)))
 
 
 def repeat(mode=""):
@@ -488,6 +634,7 @@ def repeat(mode=""):
     if status not in (200, 202, 204):
         raise api_error(status, payload)
     return {"ok": True, "repeat": mode}
+
 
 
 # ---- Soloist ----------------------------------------------------------------
@@ -728,6 +875,14 @@ def run(argv):
         return play(" ".join(args), kind)
     if command == "repeat" and len(args) <= 1:
         return repeat(args[0] if args else "")
+    if command == "devices" and not args:
+        return list_devices()
+    if command == "cast" and len(args) == 1:
+        return cast(args[0])
+    if command == "now" and not args:
+        return now()
+    if command == "player":
+        return player(args)
     if command == "soloist" and args == ["status"]:
         return soloist_status()
     if command == "soloist" and args == ["update"]:

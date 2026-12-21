@@ -7,6 +7,7 @@
 //   { kind: "player", name, value }           runs on Soloist or the Spotify app
 //   { kind: "helper", args }                  runs bin/omaspot with args
 //   { kind: "setup" }                         opens Soloist's setup in a terminal
+//   { kind: "cast", filter }                  lists devices to move playback to
 //   { kind: "error", key, arg }               key names an i18n message
 
 var MAX_QUERY = 200
@@ -30,6 +31,7 @@ var COMMANDS = [
   { name: "playlist", aliases: [], arg: "required", hint: "…" },
   { name: "login", aliases: [], arg: "optional", hint: "client ID" },
   { name: "logout", aliases: [], arg: "none", hint: "" },
+  { name: "cast", aliases: ["devices"], arg: "optional", hint: "device" },
   { name: "account", aliases: ["status"], arg: "none", hint: "" },
   { name: "soloist", aliases: [], arg: "optional", hint: "setup | update" }
 ]
@@ -98,6 +100,7 @@ function parse(text) {
     if (!mode) return { kind: "error", key: "error.badChoice", arg: "off | all | track" }
     return { kind: "player", name: "repeat", value: mode }
   }
+  if (name === "cast") return { kind: "cast", filter: arg }
   if (name === "soloist") {
     var action = arg.toLowerCase()
     if (action === "") return { kind: "helper", args: ["soloist", "status"] }
@@ -132,6 +135,15 @@ function completeLine(text) {
   return "/" + options[0].name + (options[0].arg === "none" ? "" : " ")
 }
 
+// The devices whose name, or code for an unnamed one, contains the text.
+function filterDevices(devices, text) {
+  var wanted = squash(text).toLowerCase()
+  return devices.filter(function(d) {
+    return wanted === "" || String(d.name || "").toLowerCase().indexOf(wanted) >= 0
+      || String(d.code || "").toLowerCase().indexOf(wanted) >= 0
+  })
+}
+
 // Repeat steps off, all, track, as Spotify's own button does.
 function nextRepeat(current) {
   if (current === "off") return "context"
@@ -151,6 +163,7 @@ if (typeof module !== "undefined") {
     complete: complete,
     completeLine: completeLine,
     nextRepeat: nextRepeat,
+    filterDevices: filterDevices,
     clampVolume: clampVolume
   }
 }

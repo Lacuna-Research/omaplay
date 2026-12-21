@@ -1,6 +1,6 @@
 # Roadmap
 
-Open items for Omaspot, as of 0.2.0.
+Open items for Omaspot, as of 0.3.0.
 
 ## Check what is left untested
 
@@ -11,11 +11,9 @@ and typed search on Soloist; `/vol` (absolute and relative), `/mute` (both ways)
 
 - with the Spotify app playing and Soloist idle, player commands go to the app,
 - a middle click on the icon plays and pauses,
-- after a logout and login, the service starts Soloist and the pairing holds.
-
-Player commands to a Soloist that isn't the active device (another device is
-playing, the app is closed) go to Soloist without making it active, and only `play`
-activates it. Decide from use whether they should follow the phone instead.
+- after a logout and login, the service starts Soloist and the pairing holds,
+- `/cast` to a receiver, then `/next`, `/vol` and `/pause` on it through the Web API,
+  and `/cast` back to Soloist.
 
 Search picks the right result for the 12 queries in the ranking tests' history
 (albums, songs, artists, "artist + album"). A bare word that is both a song and an
@@ -27,7 +25,6 @@ Each is one Web API call on top of the sign-in. Add them when you miss them:
 
 - `/like`: save the playing track (`PUT /me/library`, scope `user-library-modify`).
 - `/queue <text>`: add the best track to the queue (`POST /me/player/queue`).
-- `/device <name>`: move playback to another device (`PUT /me/player`).
 - History: Up on an empty line recalls earlier lines.
 
 A new scope means signing in again once.

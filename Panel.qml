@@ -52,15 +52,62 @@ Panel {
   property int traceDelay: 2000
 
   // Who a player command goes to: Soloist while it is the active device, else
-  // the app if it is open, else Soloist, which then takes over.
-  readonly property string target: soloistLoggedIn && soloistActive ? "soloist"
-    : (spotify ? "app" : (soloistLoggedIn ? "soloist" : ""))
+  // the app if it is open, else whatever device is playing, through the Web
+  // API ("remote"). With nothing playing, remote play starts Soloist.
+  readonly property string target: soloistLoggedIn && soloistActive ? "soloist" : (spotify ? "app" : "remote")
+
+  // What a remote device plays, read through the Web API when the panel opens.
+  property string remoteNow: ""
 
   readonly property string nowPlaying: {
+    if (target === "remote") return remoteNow
     var title = target === "soloist" ? soloistTitle : (spotify ? spotify.trackTitle || "" : "")
     var artist = target === "soloist" ? soloistArtist : (spotify ? spotify.trackArtist || "" : "")
     if (title === "") return ""
     return artist !== "" ? strings.t("nowPlaying").arg(title).arg(artist) : title
+  }
+
+  // ---- casting ----------------------------------------------------------------
+
+  // [{ id, name, code, type, active }] from `omaspot devices`; the picker is
+  // open while it holds any. The field filters it.
+  property var castDevices: []
+  readonly property bool picking: castDevices.length > 0
+
+  function deviceGlyph(type) {
+    var glyphs = {
+      Computer: "\u{F0379}", Smartphone: "\u{F011C}", Tablet: "\u{F04F6}", TV: "\u{F0502}",
+      AVR: "\u{F0030}", STB: "\u{F0502}", CastVideo: "\u{F0118}", CastAudio: "\u{F0118}",
+      Automobile: "\u{F010B}", GameConsole: "\u{F0297}"
+    }
+    return glyphs[type] || "\u{F04C3}"
+  }
+
+  function deviceName(device) {
+    return device.name !== "" ? device.name : strings.t("cast.unnamed").arg(device.code)
+  }
+
+  function showDevices(devices, filter) {
+    var list = Array.isArray(devices) ? devices : []
+    if (list.length === 0) { say(strings.t("cast.none"), true); return }
+    var matches = Commands.filterDevices(list, filter)
+    // "/cast living room" with one match casts straight away.
+    if (filter !== "" && matches.length === 1) { castTo(matches[0]); return }
+    say("", false)
+    root.castDevices = list
+    root.selectedIndex = 0
+    if (panel.loadedContent) panel.loadedContent.field.text = filter
+  }
+
+  function stopPicking() {
+    root.castDevices = []
+    root.selectedIndex = 0
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
+  }
+
+  function castTo(device) {
+    root.castDevices = []
+    runHelper(["cast", device.id])
   }
 
   function entityName(entity) {
@@ -161,13 +208,15 @@ Panel {
   property bool busy: false
   property int selectedIndex: 0
 
+  property string castFilter: ""
   property int jobSerial: 0
   property var loginJob: null
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   onOpenedChanged: {
-    if (!opened) return
+    if (!opened) { root.castDevices = []; return }
+    if (root.target === "remote") runHelper(["now"], true)
     message = ""
     messageIsError = false
     selectedIndex = 0
@@ -206,6 +255,11 @@ Panel {
     if (parsed.kind === "none") return
     if (parsed.kind === "error") { say(strings.t(parsed.key).arg(parsed.arg), true); return }
     if (parsed.kind === "player") { runPlayer(parsed.name, parsed.value); return }
+    if (parsed.kind === "cast") {
+      root.castFilter = parsed.filter
+      runHelper(["devices"])
+      return
+    }
     if (parsed.kind === "setup") {
       Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", "'" + root.helperPath + "' soloist setup"])
       done()
@@ -217,7 +271,15 @@ Panel {
   function runPlayer(name, value) {
     if (root.target === "soloist") runOnSoloist(name, value)
     else if (root.target === "app") runOnApp(name, value)
-    else say(strings.t("error.notRunning"), true)
+    else runOnRemote(name, value)
+  }
+
+  function runOnRemote(name, value) {
+    if (name === "repeat") { runHelper(value === "cycle" ? ["repeat"] : ["repeat", value]); return }
+    var args = [name]
+    if (name === "vol") args = ["volume", value.absolute !== undefined ? String(value.absolute) : (value.relative < 0 ? "" : "+") + value.relative]
+    else if (name === "shuffle") args = ["shuffle", value === "toggle" ? "toggle" : (value ? "on" : "off")]
+    runHelper(["player"].concat(args))
   }
 
   function runOnSoloist(name, value) {
@@ -276,6 +338,10 @@ Panel {
     try { result = JSON.parse(String(output || "").trim()) } catch (e) {}
     if (job.serial === -1) {
       if (result && result.ok && job.args[0] === "soloist") applySoloistStatus(result)
+      if (result && result.ok && job.args[0] === "now") {
+        var line = result.title ? (result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title) : ""
+        root.remoteNow = line !== "" && result.device ? strings.t("nowPlayingOn").arg(line).arg(result.device) : line
+      }
       return
     }
     // Only the latest request speaks; an older one finishing late stays quiet.
@@ -285,7 +351,8 @@ Panel {
     if (!result.ok) { report(errorText(result), true); return }
 
     var command = job.args[0]
-    if (command === "play" || command === "repeat") { done(); return }
+    if (command === "play" || command === "repeat" || command === "player" || command === "cast") { done(); return }
+    if (command === "devices") { showDevices(result.devices, root.castFilter); return }
     if (command === "logout") { report(strings.t("status.signedOut"), false); return }
     if (command === "login") { report(strings.t("status.signedIn"), false); return }
     if (command === "status") {
@@ -382,6 +449,28 @@ Panel {
       id: scope
       property alias field: field
       readonly property var options: Commands.complete(field.text)
+      readonly property var devices: root.picking ? Commands.filterDevices(root.castDevices, field.text) : []
+      // One list: devices while picking where to cast, else command completions.
+      // Each row is { lead, label, detail, accent }.
+      readonly property var rows: root.picking
+        ? devices.map(function(d) {
+            return { lead: root.deviceGlyph(d.type), label: root.deviceName(d),
+                     detail: d.active ? strings.t("cast.playing") : "", accent: d.active }
+          })
+        : options.map(function(c) {
+            return { lead: "", label: "/" + c.name + (c.hint !== "" ? " " + c.hint : ""),
+                     detail: strings.t("command." + c.name), accent: false }
+          })
+
+      function choose() {
+        if (root.picking) {
+          if (devices.length > 0) root.castTo(devices[Util.clamp(root.selectedIndex, 0, devices.length - 1)])
+        } else root.submit(field.text)
+      }
+
+      function move(step) {
+        if (rows.length > 0) root.selectedIndex = (root.selectedIndex + step + rows.length) % rows.length
+      }
       implicitHeight: column.implicitHeight
       anchors.fill: parent
 
@@ -394,21 +483,22 @@ Panel {
           id: field
           width: parent.width
           focus: true
-          placeholderText: strings.t("placeholder")
+          placeholderText: strings.t(root.picking ? "cast.placeholder" : "placeholder")
           foreground: Commons.Color.popups.text
           onTextChanged: root.selectedIndex = 0
-          Keys.onEscapePressed: root.close()
-          Keys.onReturnPressed: root.submit(text)
-          Keys.onEnterPressed: root.submit(text)
+          // Escape leaves the device list first, then the panel.
+          Keys.onEscapePressed: root.picking ? root.stopPicking() : root.close()
+          Keys.onReturnPressed: scope.choose()
+          Keys.onEnterPressed: scope.choose()
           Keys.onTabPressed: function(event) {
-            if (scope.options.length > 0) {
+            if (!root.picking && scope.options.length > 0) {
               var c = scope.options[Util.clamp(root.selectedIndex, 0, scope.options.length - 1)]
               text = "/" + c.name + (c.arg === "none" ? "" : " ")
             }
             event.accepted = true
           }
-          Keys.onUpPressed: if (scope.options.length > 0) root.selectedIndex = (root.selectedIndex - 1 + scope.options.length) % scope.options.length
-          Keys.onDownPressed: if (scope.options.length > 0) root.selectedIndex = (root.selectedIndex + 1) % scope.options.length
+          Keys.onUpPressed: scope.move(-1)
+          Keys.onDownPressed: scope.move(1)
           // Alt and Super chords are shortcuts, never text.
           Keys.onPressed: function(event) {
             if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true
@@ -417,10 +507,10 @@ Panel {
 
         Column {
           width: parent.width
-          visible: scope.options.length > 0
+          visible: scope.rows.length > 0
 
           Repeater {
-            model: scope.options
+            model: scope.rows
 
             Rectangle {
               id: row
@@ -439,17 +529,25 @@ Panel {
                 spacing: Style.space(8)
 
                 Text {
+                  visible: row.modelData.lead !== ""
+                  textFormat: Text.PlainText
+                  text: row.modelData.lead
+                  color: row.selected || row.modelData.accent ? Commons.Color.accent : Commons.Color.popups.text
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.bodySmall
+                }
+                Text {
                   id: name
                   textFormat: Text.PlainText
-                  text: "/" + row.modelData.name + (row.modelData.hint !== "" ? " " + row.modelData.hint : "")
+                  text: row.modelData.label
                   color: row.selected ? Commons.Color.accent : Commons.Color.popups.text
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
                 }
                 Text {
                   textFormat: Text.PlainText
-                  text: strings.t("command." + row.modelData.name)
-                  color: Qt.darker(Commons.Color.popups.text, 1.6)
+                  text: row.modelData.detail
+                  color: row.modelData.accent ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.6)
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
                 }
@@ -459,7 +557,7 @@ Panel {
                 anchors.fill: parent
                 onClicked: {
                   root.selectedIndex = row.index
-                  root.submit(field.text)
+                  scope.choose()
                   field.forceActiveFocus()
                 }
               }

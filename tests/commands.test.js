@@ -112,3 +112,22 @@ test("Tab completes to the first match, with a space when it takes words", () =>
   assert.equal(C.completeLine("/ne"), "/next")
   assert.equal(C.completeLine("/zzz"), "/zzz")
 })
+
+test("/cast lists devices, optionally filtered", () => {
+  assert.deepEqual(C.parse("/cast"), { kind: "cast", filter: "" })
+  assert.deepEqual(C.parse("/cast living room"), { kind: "cast", filter: "living room" })
+  assert.deepEqual(C.parse("/devices"), { kind: "cast", filter: "" })
+})
+
+test("filterDevices matches names and unnamed codes, case ignored", () => {
+  const devices = [
+    { id: "a", name: "", code: "4cf8" },
+    { id: "b", name: "Living Room", code: "" },
+    { id: "c", name: "lennarchy Soloist", code: "" }
+  ]
+  assert.deepEqual(C.filterDevices(devices, "").map(d => d.id), ["a", "b", "c"])
+  assert.deepEqual(C.filterDevices(devices, "LIVING").map(d => d.id), ["b"])
+  assert.deepEqual(C.filterDevices(devices, "4cf").map(d => d.id), ["a"])
+  assert.deepEqual(C.filterDevices(devices, "  so  ").map(d => d.id), ["c"])
+  assert.deepEqual(C.filterDevices(devices, "kitchen"), [])
+})
