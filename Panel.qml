@@ -8,9 +8,10 @@ import qs.Ui
 import "Commands.js" as Commands
 
 // A Spotify icon in the bar that opens one line to type into. "/next",
-// "/vol 40" and the other player commands go straight to the Spotify app over
-// MPRIS; anything else is a search, and bin/omaspot plays the best match
-// through the Web API. Summon it with: omarchy-shell lacuna.omaspot toggle
+// "/vol 40" and the other player commands go to Spotify Soloist, the headless
+// player, through `soloist ctl`, or to the Spotify app over MPRIS when that is
+// what is playing. Anything else is a search, and bin/omaspot plays the best
+// match, on Soloist first. Summon it with: omarchy-shell lacuna.omaspot toggle
 Panel {
   id: root
   moduleName: "lacuna.omaspot"
@@ -21,6 +22,8 @@ Panel {
 
   readonly property string helperPath: decodeURIComponent(Qt.resolvedUrl("bin/omaspot").toString().replace(/^file:\/\//, ""))
 
+  // ---- the Spotify app, over MPRIS --------------------------------------------
+
   readonly property var spotify: {
     var players = Mpris.players ? Mpris.players.values : []
     for (var i = 0; i < players.length; i++) {
@@ -29,17 +32,134 @@ Panel {
     }
     return null
   }
-  readonly property string nowPlaying: spotify && spotify.trackTitle
-    ? (spotify.trackArtist ? strings.t("nowPlaying").arg(spotify.trackTitle).arg(spotify.trackArtist) : spotify.trackTitle)
-    : ""
+  // Volume to come back to after /mute, on the app (0-1) and on Soloist (0-100).
+  property real appVolumeBeforeMute: 0.5
+  property int soloistVolumeBeforeMute: 50
+
+  // ---- Soloist, as `soloist ctl trace` reports it ------------------------------
+
+  // Set by `omaspot soloist status`; empty while Soloist isn't installed.
+  property string soloistBinary: ""
+  property real soloistExpires: 0
+  property bool soloistLoggedIn: false
+  property bool soloistActive: false
+  property string soloistStatus: "idle"
+  property string soloistTitle: ""
+  property string soloistArtist: ""
+  property int soloistVolume: 0
+  property bool soloistShuffle: false
+  property string soloistRepeat: "off"
+  property int traceDelay: 2000
+
+  // Who a player command goes to: Soloist while it is the active device, else
+  // the app if it is open, else Soloist, which then takes over.
+  readonly property string target: soloistLoggedIn && soloistActive ? "soloist"
+    : (spotify ? "app" : (soloistLoggedIn ? "soloist" : ""))
+
+  readonly property string nowPlaying: {
+    var title = target === "soloist" ? soloistTitle : (spotify ? spotify.trackTitle || "" : "")
+    var artist = target === "soloist" ? soloistArtist : (spotify ? spotify.trackArtist || "" : "")
+    if (title === "") return ""
+    return artist !== "" ? strings.t("nowPlaying").arg(title).arg(artist) : title
+  }
+
+  function entityName(entity) {
+    var d = entity && entity.decorations
+    return d && d.identity && d.identity.name ? String(d.identity.name).slice(0, 300) : ""
+  }
+
+  function entityCreators(entity) {
+    var creators = entity && entity.decorations && entity.decorations.creators
+    if (!Array.isArray(creators)) return ""
+    return creators.slice(0, 10).map(function(c) { return entityName(c && c.entity) })
+      .filter(function(name) { return name !== "" }).join(", ").slice(0, 300)
+  }
+
+  function applyItem(item) {
+    soloistTitle = entityName(item)
+    soloistArtist = entityCreators(item)
+  }
+
+  function applyOptions(options) {
+    if (!options) return
+    soloistShuffle = options.shuffle === true
+    if (["off", "context", "track"].indexOf(options.repeat) >= 0) soloistRepeat = options.repeat
+  }
+
+  // One line of `soloist ctl trace`: "<unix ms> <event json>".
+  function traceLine(line) {
+    var space = line.indexOf(" ")
+    if (space < 0) return
+    var event = null
+    try { event = JSON.parse(line.slice(space + 1)) } catch (e) { return }
+    if (!event || typeof event.type !== "string") return
+    root.traceDelay = 2000
+    if (event.type === "auth_state") {
+      soloistLoggedIn = event.logged_in === true
+      soloistActive = event.is_active === true
+    } else if (event.type === "playback_state") {
+      soloistStatus = String(event.status || "idle")
+      applyItem(event.item)
+      if (typeof event.volume === "number") soloistVolume = Util.clamp(Math.round(event.volume), 0, 100)
+      soloistActive = event.is_active === true
+      applyOptions(event.options)
+    } else if (event.type === "track_changed") applyItem(event.item)
+    else if (event.type === "playback_changed") soloistStatus = String(event.status || "idle")
+    else if (event.type === "volume_changed" && typeof event.volume === "number") soloistVolume = Util.clamp(Math.round(event.volume), 0, 100)
+    else if (event.type === "device_changed") soloistActive = event.is_active === true
+    else if (event.type === "options_changed") applyOptions(event.options)
+  }
+
+  function resetSoloist() {
+    soloistLoggedIn = false
+    soloistActive = false
+    soloistStatus = "idle"
+    soloistTitle = ""
+    soloistArtist = ""
+  }
+
+  // Runs only while Soloist is installed. It ends when Soloist stops; it is
+  // tried again after a wait that doubles up to a minute.
+  Process {
+    id: trace
+    command: [root.soloistBinary, "ctl", "trace"]
+    running: root.soloistBinary !== ""
+    stdout: SplitParser { onRead: function(line) { root.traceLine(line) } }
+    onRunningChanged: {
+      if (running) return
+      root.resetSoloist()
+      if (root.soloistBinary === "") return
+      traceRetry.interval = root.traceDelay
+      traceRetry.restart()
+      root.traceDelay = Math.min(root.traceDelay * 2, 60000)
+    }
+  }
+
+  Timer {
+    id: traceRetry
+    onTriggered: if (root.soloistBinary !== "") trace.running = true
+  }
+
+  function applySoloistStatus(result) {
+    root.soloistBinary = result.installed ? String(result.binary || "") : ""
+    root.soloistExpires = Number(result.expires) || 0
+  }
+
+  // Whole days until Spotify retires the installed build; -1 without one.
+  function soloistDaysLeft() {
+    if (root.soloistExpires <= 0) return -1
+    return Math.floor((root.soloistExpires * 1000 - Date.now()) / 86400000)
+  }
+
+  Component.onCompleted: runHelper(["soloist", "status"], true)
+
+  // ---- the panel line ---------------------------------------------------------
 
   // The line under the field: what a command said, or what is playing.
   property string message: ""
   property bool messageIsError: false
   property bool busy: false
   property int selectedIndex: 0
-  // Volume to come back to after /mute.
-  property real volumeBeforeMute: 0.5
 
   property int jobSerial: 0
   property var loginJob: null
@@ -52,6 +172,11 @@ Panel {
     messageIsError = false
     selectedIndex = 0
     if (panel.loadedContent) panel.loadedContent.field.selectAll()
+    // Setup runs in a terminal, so look again for a Soloist it installed.
+    if (root.soloistBinary === "") runHelper(["soloist", "status"], true)
+    var days = soloistDaysLeft()
+    if (days >= 0 && days <= 14) say(strings.tn("warn.soloistExpiring", days).arg(Commons.I18n.formatNumber(days)), false)
+    else if (root.soloistExpires > 0 && days < 0) say(strings.t("warn.soloistExpired"), true)
   }
 
   function say(text, isError) {
@@ -81,12 +206,38 @@ Panel {
     if (parsed.kind === "none") return
     if (parsed.kind === "error") { say(strings.t(parsed.key).arg(parsed.arg), true); return }
     if (parsed.kind === "player") { runPlayer(parsed.name, parsed.value); return }
+    if (parsed.kind === "setup") {
+      Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", "'" + root.helperPath + "' soloist setup"])
+      done()
+      return
+    }
     runHelper(parsed.args)
   }
 
   function runPlayer(name, value) {
+    if (root.target === "soloist") runOnSoloist(name, value)
+    else if (root.target === "app") runOnApp(name, value)
+    else say(strings.t("error.notRunning"), true)
+  }
+
+  function runOnSoloist(name, value) {
+    var args = null
+    if (name === "play" || name === "pause" || name === "next" || name === "prev") args = [name]
+    else if (name === "toggle") args = [root.soloistStatus === "playing" ? "pause" : "play"]
+    else if (name === "shuffle") args = ["shuffle", (value === "toggle" ? !root.soloistShuffle : value) ? "on" : "off"]
+    else if (name === "repeat") args = ["repeat", value === "cycle" ? Commands.nextRepeat(root.soloistRepeat) : value]
+    else if (name === "vol") args = ["volume", String(Math.round(Commands.clampVolume(root.soloistVolume / 100, value) * 100))]
+    else if (name === "mute" && root.soloistVolume > 0) {
+      root.soloistVolumeBeforeMute = root.soloistVolume
+      args = ["volume", "0"]
+    } else args = ["volume", String(root.soloistVolumeBeforeMute > 0 ? root.soloistVolumeBeforeMute : 50)]
+    runHelper(["soloist", "ctl"].concat(args))
+  }
+
+  function runOnApp(name, value) {
     var p = root.spotify
-    if (!p) { say(strings.t("error.notRunning"), true); return }
+    // The app ignores MPRIS loop changes, so repeat goes through the Web API.
+    if (name === "repeat") { runHelper(value === "cycle" ? ["repeat"] : ["repeat", value]); return }
     if (name === "play") p.play()
     else if (name === "pause") p.pause()
     else if (name === "toggle") p.togglePlaying()
@@ -97,16 +248,21 @@ Panel {
       p.shuffle = value === "toggle" ? !p.shuffle : value
     } else {
       if (!p.volumeSupported) { say(strings.t("error.unsupported"), true); return }
-      if (name === "mute" && p.volume > 0) { root.volumeBeforeMute = p.volume; p.volume = 0 }
-      else if (name === "mute" || name === "unmute") p.volume = root.volumeBeforeMute > 0 ? root.volumeBeforeMute : 0.5
+      if (name === "mute" && p.volume > 0) { root.appVolumeBeforeMute = p.volume; p.volume = 0 }
+      else if (name === "mute" || name === "unmute") p.volume = root.appVolumeBeforeMute > 0 ? root.appVolumeBeforeMute : 0.5
       else if (name === "vol") p.volume = Commands.clampVolume(p.volume, value)
     }
     done()
   }
 
-  function runHelper(args) {
+  // quiet: a background check that neither shows "working" nor reports.
+  function runHelper(args, quiet) {
     // A new sign-in replaces one still waiting on the browser.
     if (args[0] === "login" && root.loginJob) root.loginJob.running = false
+    if (quiet === true) {
+      helperJob.createObject(root, { args: args, serial: -1 })
+      return
+    }
     root.jobSerial++
     var job = helperJob.createObject(root, { args: args, serial: root.jobSerial })
     if (args[0] === "login") root.loginJob = job
@@ -116,11 +272,15 @@ Panel {
 
   function helperFinished(job, output) {
     if (job === root.loginJob) root.loginJob = null
+    var result = null
+    try { result = JSON.parse(String(output || "").trim()) } catch (e) {}
+    if (job.serial === -1) {
+      if (result && result.ok && job.args[0] === "soloist") applySoloistStatus(result)
+      return
+    }
     // Only the latest request speaks; an older one finishing late stays quiet.
     if (job.serial !== root.jobSerial) return
     root.busy = false
-    var result = null
-    try { result = JSON.parse(String(output || "").trim()) } catch (e) {}
     if (!result || typeof result !== "object") { report(strings.t("error.helper"), true); return }
     if (!result.ok) { report(errorText(result), true); return }
 
@@ -131,7 +291,21 @@ Panel {
     if (command === "status") {
       if (!result.signedIn) report(strings.t(result.clientId ? "status.notSignedIn" : "error.client_id"), false)
       else report(strings.tn("status.daysLeft", result.daysLeft).arg(Commons.I18n.formatNumber(result.daysLeft)), false)
+      return
     }
+    if (command === "soloist" && job.args[1] === "ctl") { done(); return }
+    if (command === "soloist") {
+      applySoloistStatus(result)
+      report(soloistText(result), false)
+    }
+  }
+
+  function soloistText(result) {
+    if (!result.installed) return strings.t("status.soloistMissing")
+    if (!result.running) return strings.t("status.soloistStopped")
+    if (!root.soloistLoggedIn) return strings.t("status.soloistUnpaired").arg(result.version)
+    var days = Math.max(0, soloistDaysLeft())
+    return strings.tn("status.soloistReady", days).arg(Commons.I18n.formatNumber(days)).arg(result.version)
   }
 
   function errorText(result) {
@@ -187,7 +361,7 @@ Panel {
     text: "\u{F04C7}"
     tooltipText: root.nowPlaying !== "" ? root.nowPlaying : "Omaspot"
     onPressed: function(buttonCode) {
-      if (buttonCode === Qt.MiddleButton && root.spotify) root.spotify.togglePlaying()
+      if (buttonCode === Qt.MiddleButton) root.runPlayer("toggle", null)
       else root.toggle()
     }
   }

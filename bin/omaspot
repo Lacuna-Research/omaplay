@@ -13,8 +13,19 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
   omaspot repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
 
+Spotify Soloist, the headless player Omaspot plays on first:
+
+  omaspot soloist setup       in a terminal: download Soloist, store its API
+                              key, and run it as a systemd user service
+  omaspot soloist update      download the latest build and restart it
+  omaspot soloist status      installed or not, version, expiry, running
+  omaspot soloist ctl CMD     play [uri], pause, next, prev, volume N,
+                              shuffle on|off, repeat off|context|track
+
 Files: the client ID in $XDG_CONFIG_HOME/omaspot/config.json, the tokens in
-$XDG_STATE_HOME/omaspot/token.json (mode 600). Standard library only.
+$XDG_STATE_HOME/omaspot/token.json (mode 600), Soloist in
+$XDG_DATA_HOME/omaspot/soloist/. Soloist keeps its own key and pairing in
+~/.local/share/soloist. Standard library only.
 """
 
 import base64
@@ -22,11 +33,15 @@ import hashlib
 import http.server
 import json
 import os
+import platform
+import re
 import secrets
 import shutil
 import socket
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import unicodedata
 import urllib.error
@@ -432,14 +447,18 @@ def play(query, kind=""):
     if not match:
         raise Failure("notfound", query)
     found_kind, item = match
+    title, by = describe(found_kind, item)
+    result = {"ok": True, "type": found_kind, "title": title, "by": by}
+    # Soloist first; the Spotify app, or whatever Spotify is playing on, after.
+    if ensure_soloist() and soloist_ctl("play", item["uri"])[0] == 0:
+        return dict(result, player="soloist")
     body = {"uris": [item["uri"]]} if found_kind == "track" else {"context_uri": item["uri"]}
     target = device_id(token)
     url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": target})
     status, payload = request("PUT", url, body=body, token=token)
     if status not in (200, 202, 204):
         raise api_error(status, payload)
-    title, by = describe(found_kind, item)
-    return {"ok": True, "type": found_kind, "title": title, "by": by}
+    return dict(result, player="app")
 
 
 REPEAT_CYCLE = {"off": "context", "context": "track", "track": "off"}
@@ -462,6 +481,225 @@ def repeat(mode=""):
     return {"ok": True, "repeat": mode}
 
 
+# ---- Soloist ----------------------------------------------------------------
+
+SOLOIST_CDN = "https://soloist-builds.spotifycdn.com/"
+SOLOIST_ARCHIVES = {
+    "x86_64": "soloist_release_x86_64.tar.gz",
+    "aarch64": "soloist_release_arm64.tar.gz",
+    "armv7l": "soloist_release_arm32.tar.gz",
+}
+# Spotify stops each build working 90 days after its build date.
+SOLOIST_LIFETIME = 90 * 86400
+SOLOIST_UNIT = "omaspot-soloist.service"
+SOLOIST_WAIT = 15
+PAIR_WAIT = 300
+MAX_ARCHIVE = 200 * 1024 * 1024
+CTL_COMMANDS = {
+    "play": (0, 1), "pause": (0, 0), "next": (0, 0), "prev": (0, 0),
+    "volume": (1, 1), "shuffle": (1, 1), "repeat": (1, 1),
+}
+CTL_CHOICES = {"shuffle": ("on", "off"), "repeat": ("off", "context", "track")}
+
+
+def soloist_path():
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "omaspot", "soloist", "soloist")
+
+
+def unit_path():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, "systemd", "user", SOLOIST_UNIT)
+
+
+def run_command(argv, timeout=20):
+    """(exit code, stdout, stderr). The one way this script runs a program."""
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"{argv[0]} timed out"
+    except OSError as e:
+        return 127, "", str(e)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def systemctl(*args):
+    return run_command(["systemctl", "--user", *args])
+
+
+def soloist_ctl(*args):
+    return run_command([soloist_path(), "ctl", *args])
+
+
+def build_epoch(version_text):
+    """The build time from `soloist --version`: "soloist 2.1.1.2 build 1797854471 (20261221) ..."."""
+    match = re.search(r"\bbuild (\d{9,11})\b", version_text or "")
+    return int(match.group(1)) if match else 0
+
+
+def soloist_status():
+    path = soloist_path()
+    if not os.path.isfile(path):
+        return {"ok": True, "installed": False}
+    _, out, _ = run_command([path, "--version"], timeout=10)
+    epoch = build_epoch(out)
+    parts = out.split()
+    return {
+        "ok": True,
+        "installed": True,
+        "version": parts[1] if len(parts) > 1 and parts[0] == "soloist" else "",
+        "expires": epoch + SOLOIST_LIFETIME if epoch else 0,
+        "running": systemctl("is-active", "--quiet", SOLOIST_UNIT)[0] == 0,
+        "binary": path,
+    }
+
+
+def fetch(url, dest):
+    req = urllib.request.Request(url)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as out:
+            total = 0
+            while chunk := resp.read(1 << 16):
+                total += len(chunk)
+                if total > MAX_ARCHIVE:
+                    raise Failure("soloist_download", "the download is larger than expected")
+                out.write(chunk)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise Failure("soloist_download", str(e)) from e
+
+
+def install_soloist():
+    """Downloads the official build and puts its one executable in place. Returns its version line."""
+    archive_name = SOLOIST_ARCHIVES.get(platform.machine())
+    if not archive_name:
+        raise Failure("soloist_arch", f"no Soloist build for {platform.machine()}")
+    target = soloist_path()
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(target)) as tmp:
+        archive = os.path.join(tmp, "soloist.tar.gz")
+        fetch(SOLOIST_CDN + archive_name, archive)
+        try:
+            with tarfile.open(archive) as tar:
+                member = tar.getmember("soloist")
+                if not member.isfile():
+                    raise Failure("soloist_download", "the archive's soloist is not a file")
+                tar.extract(member, tmp, filter="data")
+        except (tarfile.TarError, KeyError, OSError) as e:
+            raise Failure("soloist_download", f"unexpected archive: {e}") from e
+        fresh = os.path.join(tmp, "soloist")
+        os.chmod(fresh, 0o755)
+        code, out, err = run_command([fresh, "--version"], timeout=10)
+        if code != 0 or not build_epoch(out):
+            raise Failure("soloist_download", f"the downloaded build does not run: {err.strip()[:200]}")
+        os.replace(fresh, target)
+    return out.strip()
+
+
+def write_unit():
+    os.makedirs(os.path.dirname(unit_path()), exist_ok=True)
+    with open(unit_path(), "w", encoding="utf-8") as f:
+        f.write(f"""[Unit]
+Description=Spotify Soloist, the headless player Omaspot plays on
+After=pipewire.service pipewire-pulse.service
+
+[Service]
+ExecStart="{soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0
+Restart=on-failure
+RestartSec=5
+# Exit 10 means the build expired: restarting won't help, `omaspot soloist update` will.
+RestartPreventExitStatus=10
+
+[Install]
+WantedBy=default.target
+""")
+
+
+def ensure_soloist():
+    """Starts Soloist if it is installed but stopped, and makes it the active
+    device. False when it isn't installed or isn't paired, so the caller falls
+    back to the Spotify app."""
+    if not os.path.isfile(soloist_path()):
+        return False
+    started = False
+    deadline = time.time() + SOLOIST_WAIT
+    while True:
+        code = soloist_ctl("activate")[0]
+        if code == 0:
+            return True
+        # 3: running but not signed in. Right after a start that is the
+        # session still loading; otherwise it was never paired.
+        if code == 3 and not started:
+            return False
+        if not started:
+            systemctl("start", SOLOIST_UNIT)
+            started = True
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.5)
+
+
+def soloist_control(args):
+    if not args or args[0] not in CTL_COMMANDS:
+        raise Failure("usage", "unknown soloist ctl command")
+    command, rest = args[0], args[1:]
+    low, high = CTL_COMMANDS[command]
+    if not low <= len(rest) <= high:
+        raise Failure("usage", f"soloist ctl {command} takes {high} argument(s)")
+    if command in CTL_CHOICES and rest[0] not in CTL_CHOICES[command]:
+        raise Failure("usage", f"soloist ctl {command}: {rest[0]}")
+    if command == "volume" and not (rest[0].isdigit() and 0 <= int(rest[0]) <= 100):
+        raise Failure("usage", "volume is 0 to 100")
+    if command == "play" and rest and not re.fullmatch(r"spotify:[a-z]+:[A-Za-z0-9]{1,40}", rest[0]):
+        raise Failure("usage", "play takes a Spotify URI")
+    if command == "play" and not ensure_soloist():
+        raise Failure("soloist_pair", "Soloist is not running or not paired")
+    code, out, err = soloist_ctl(command, *rest)
+    if code == 0:
+        return {"ok": True}
+    if code in (2, 124, 127):
+        raise Failure("soloist_down", err.strip()[:300])
+    if code == 3:
+        raise Failure("soloist_pair", err.strip()[:300])
+    raise Failure("api", (err or out).strip()[:300])
+
+
+def soloist_update():
+    if not os.path.isfile(soloist_path()):
+        raise Failure("soloist_missing", "Soloist is not installed")
+    install_soloist()
+    if systemctl("is-enabled", "--quiet", SOLOIST_UNIT)[0] == 0:
+        systemctl("restart", SOLOIST_UNIT)
+    return soloist_status()
+
+
+def soloist_setup():
+    """Interactive, in a terminal: prints for a person, not JSON."""
+    print("Spotify Soloist for Omaspot")
+    print("By using Soloist you accept Spotify's Terms of Use: https://www.spotify.com/legal/end-user-agreement/\n")
+    print("Downloading Soloist from Spotify...")
+    print(install_soloist(), flush=True)
+    print("\nGenerate an API key at https://developer.spotify.com/dashboard/soloist (needs Premium).", flush=True)
+    # Soloist reads the key from this terminal, so it never passes through Omaspot.
+    if subprocess.run([soloist_path(), "setup-api-key"], check=False).returncode != 0:
+        raise Failure("soloist_key", "Soloist did not accept the key")
+    write_unit()
+    systemctl("daemon-reload")
+    systemctl("enable", SOLOIST_UNIT)
+    systemctl("restart", SOLOIST_UNIT)
+    name = f"{socket.gethostname()} Soloist"
+    print(f'\nSoloist runs in the background as "{name}".')
+    print(f'To pair it once: on your phone, on the same network, open Spotify, tap the devices icon and pick "{name}".')
+    print("Waiting for the pairing (5 minutes)...")
+    deadline = time.time() + PAIR_WAIT
+    while time.time() < deadline:
+        if soloist_ctl("now")[0] == 0:
+            print("\nPaired. Omaspot now plays on Soloist. You can close this window.")
+            return 0
+        time.sleep(2)
+    print("\nNot paired yet. Pick the device in Spotify whenever you are ready; Soloist keeps waiting.")
+    return 0
+
+
 # ---- entry ------------------------------------------------------------------
 
 def run(argv):
@@ -481,10 +719,22 @@ def run(argv):
         return play(" ".join(args), kind)
     if command == "repeat" and len(args) <= 1:
         return repeat(args[0] if args else "")
+    if command == "soloist" and args == ["status"]:
+        return soloist_status()
+    if command == "soloist" and args == ["update"]:
+        return soloist_update()
+    if command == "soloist" and args[:1] == ["ctl"]:
+        return soloist_control(args[1:])
     raise Failure("usage", f"unknown command: {' '.join(argv)[:100]}")
 
 
 def main():
+    if sys.argv[1:] == ["soloist", "setup"]:
+        try:
+            return soloist_setup()
+        except Failure as e:
+            print(f"\nSetup stopped: {e.detail or e.code}")
+            return 1
     try:
         result = run(sys.argv[1:])
         code = 0

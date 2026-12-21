@@ -63,11 +63,26 @@ test("shuffle toggles or takes on/off", () => {
   assert.equal(C.parse("/shuffle maybe").key, "error.badChoice")
 })
 
-test("repeat goes to the helper, cycling or set", () => {
-  assert.deepEqual(C.parse("/repeat").args, ["repeat"])
-  assert.deepEqual(C.parse("/repeat all").args, ["repeat", "context"])
-  assert.deepEqual(C.parse("/repeat Track").args, ["repeat", "track"])
+test("repeat cycles or takes a mode in Spotify's names", () => {
+  assert.deepEqual(C.parse("/repeat"), { kind: "player", name: "repeat", value: "cycle" })
+  assert.equal(C.parse("/repeat all").value, "context")
+  assert.equal(C.parse("/repeat Track").value, "track")
+  assert.equal(C.parse("/repeat off").value, "off")
   assert.equal(C.parse("/repeat sometimes").key, "error.badChoice")
+})
+
+test("nextRepeat steps off, all, track", () => {
+  assert.equal(C.nextRepeat("off"), "context")
+  assert.equal(C.nextRepeat("context"), "track")
+  assert.equal(C.nextRepeat("track"), "off")
+  assert.equal(C.nextRepeat(undefined), "off")
+})
+
+test("/soloist shows status, sets up in a terminal, or updates", () => {
+  assert.deepEqual(C.parse("/soloist"), { kind: "helper", args: ["soloist", "status"] })
+  assert.deepEqual(C.parse("/soloist setup"), { kind: "setup" })
+  assert.deepEqual(C.parse("/soloist Update"), { kind: "helper", args: ["soloist", "update"] })
+  assert.equal(C.parse("/soloist delete").key, "error.badChoice")
 })
 
 test("login takes an optional 32-hex client ID", () => {
