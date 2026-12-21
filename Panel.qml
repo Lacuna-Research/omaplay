@@ -10,17 +10,17 @@ import "Commands.js" as Commands
 // A Spotify icon in the bar that opens one line to type into. "/next",
 // "/vol 40" and the other player commands go to Spotify Soloist, the headless
 // player, through `soloist ctl`, or to the Spotify app over MPRIS when that is
-// what is playing. Anything else is a search, and bin/omaspot plays the best
-// match, on Soloist first. Summon it with: omarchy-shell lacuna.omaspot toggle
+// what is playing. Anything else is a search, and bin/omaplay plays the best
+// match, on Soloist first. Summon it with: omarchy-shell lacuna.omaplay toggle
 Panel {
   id: root
-  moduleName: "lacuna.omaspot"
-  ipcTarget: "lacuna.omaspot"
+  moduleName: "lacuna.omaplay"
+  ipcTarget: "lacuna.omaplay"
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  readonly property string helperPath: decodeURIComponent(Qt.resolvedUrl("bin/omaspot").toString().replace(/^file:\/\//, ""))
+  readonly property string helperPath: decodeURIComponent(Qt.resolvedUrl("bin/omaplay").toString().replace(/^file:\/\//, ""))
 
   // ---- the Spotify app, over MPRIS --------------------------------------------
 
@@ -38,7 +38,7 @@ Panel {
 
   // ---- Soloist, as `soloist ctl trace` reports it ------------------------------
 
-  // Set by `omaspot soloist status`; empty while Soloist isn't installed.
+  // Set by `omaplay soloist status`; empty while Soloist isn't installed.
   property string soloistBinary: ""
   property real soloistExpires: 0
   property bool soloistLoggedIn: false
@@ -69,7 +69,7 @@ Panel {
 
   // ---- casting ----------------------------------------------------------------
 
-  // [{ id, name, code, type, active }] from `omaspot devices`; the picker is
+  // [{ id, name, code, type, active }] from `omaplay devices`; the picker is
   // open while it holds any. The field filters it.
   property var castDevices: []
   readonly property bool picking: castDevices.length > 0
@@ -385,7 +385,7 @@ Panel {
   // In the panel if it is open; a notification if it was closed meanwhile.
   function report(text, isError) {
     if (root.opened) say(text, isError)
-    else if (isError) Quickshell.execDetached(["notify-send", "Omaspot", text])
+    else if (isError) Quickshell.execDetached(["notify-send", "Omaplay", text])
   }
 
   Component {
@@ -426,7 +426,7 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "\u{F04C7}"
-    tooltipText: root.nowPlaying !== "" ? root.nowPlaying : "Omaspot"
+    tooltipText: root.nowPlaying !== "" ? root.nowPlaying : "Omaplay"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.MiddleButton) root.runPlayer("toggle", null)
       else root.toggle()

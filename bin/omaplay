@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
-"""Omaspot's link to the Spotify Web API: sign-in, search and playback.
+"""Omaplay's link to the Spotify Web API: sign-in, search and playback.
 
 The panel runs it with an argument list, never through a shell, and reads one
 JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
 "detail": "<English>"}. The panel turns the code into a translated message.
 
-  omaspot login [CLIENT_ID]   sign in through the browser (PKCE, no secret)
-  omaspot logout              forget the sign-in
-  omaspot status              signed in or not, and days until it expires
-  omaspot play [--type T] Q   search for Q and play the best match
+  omaplay login [CLIENT_ID]   sign in through the browser (PKCE, no secret)
+  omaplay logout              forget the sign-in
+  omaplay status              signed in or not, and days until it expires
+  omaplay play [--type T] Q   search for Q and play the best match
                               T: track, album, artist or playlist
-  omaspot repeat [MODE]       set repeat to off, context or track; with no
+  omaplay repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
-  omaspot devices             the Spotify Connect devices to cast to
-  omaspot cast DEVICE_ID      move playback to that device and play
-  omaspot player CMD [ARG]    control whatever device is playing: play,
+  omaplay devices             the Spotify Connect devices to cast to
+  omaplay cast DEVICE_ID      move playback to that device and play
+  omaplay player CMD [ARG]    control whatever device is playing: play,
                               pause, toggle, next, prev, mute, unmute,
                               volume N|+N|-N, shuffle on|off|toggle
-  omaspot now                 what is playing, on any device
+  omaplay now                 what is playing, on any device
 
-Spotify Soloist, the headless player Omaspot plays on first:
+Spotify Soloist, the headless player Omaplay plays on first:
 
-  omaspot soloist setup       in a terminal: download Soloist, store its API
+  omaplay soloist setup       in a terminal: download Soloist, store its API
                               key, and run it as a systemd user service
-  omaspot soloist update      download the latest build and restart it
-  omaspot soloist status      installed or not, version, expiry, running
-  omaspot soloist ctl CMD     play [uri], pause, next, prev, volume N,
+  omaplay soloist update      download the latest build and restart it
+  omaplay soloist status      installed or not, version, expiry, running
+  omaplay soloist ctl CMD     play [uri], pause, next, prev, volume N,
                               shuffle on|off, repeat off|context|track
 
-Files: the client ID in $XDG_CONFIG_HOME/omaspot/config.json, the tokens in
-$XDG_STATE_HOME/omaspot/token.json (mode 600), Soloist in
-$XDG_DATA_HOME/omaspot/soloist/. Soloist keeps its own key and pairing in
+Files: the client ID in $XDG_CONFIG_HOME/omaplay/config.json, the tokens in
+$XDG_STATE_HOME/omaplay/token.json (mode 600), Soloist in
+$XDG_DATA_HOME/omaplay/soloist/. Soloist keeps its own key and pairing in
 ~/.local/share/soloist. Standard library only.
 """
 
@@ -81,12 +81,12 @@ class Failure(Exception):
 
 def config_path():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return os.path.join(base, "omaspot", "config.json")
+    return os.path.join(base, "omaplay", "config.json")
 
 
 def token_path():
     base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
-    return os.path.join(base, "omaspot", "token.json")
+    return os.path.join(base, "omaplay", "token.json")
 
 
 def read_json(path):
@@ -214,7 +214,7 @@ def wait_for_code(state):
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
-            done = "Omaspot is signed in. You can close this tab." if result["code"] else "Sign-in was cancelled."
+            done = "Omaplay is signed in. You can close this tab." if result["code"] else "Sign-in was cancelled."
             self.wfile.write(done.encode())
 
         def log_message(self, *args):
@@ -482,7 +482,7 @@ MAX_DEVICES = 30
 
 def mute_path():
     base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
-    return os.path.join(base, "omaspot", "mute.json")
+    return os.path.join(base, "omaplay", "mute.json")
 
 
 def device_label(device):
@@ -500,7 +500,7 @@ def soloist_name():
 def list_devices():
     """Spotify's Connect devices, with this computer's Soloist always first.
     Spotify's list sometimes leaves Soloist out even while it plays, so
-    Omaspot adds it from Soloist itself, as the device ID "soloist"."""
+    Omaplay adds it from Soloist itself, as the device ID "soloist"."""
     token = access_token()
     listed = []
     local_soloist = os.path.isfile(soloist_path())
@@ -647,7 +647,7 @@ SOLOIST_ARCHIVES = {
 }
 # Spotify stops each build working 90 days after its build date.
 SOLOIST_LIFETIME = 90 * 86400
-SOLOIST_UNIT = "omaspot-soloist.service"
+SOLOIST_UNIT = "omaplay-soloist.service"
 SOLOIST_WAIT = 15
 PAIR_WAIT = 300
 MAX_ARCHIVE = 200 * 1024 * 1024
@@ -660,7 +660,7 @@ CTL_CHOICES = {"shuffle": ("on", "off"), "repeat": ("off", "context", "track")}
 
 def soloist_path():
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "omaspot", "soloist", "soloist")
+    return os.path.join(base, "omaplay", "soloist", "soloist")
 
 
 def unit_path():
@@ -755,14 +755,14 @@ def write_unit():
     os.makedirs(os.path.dirname(unit_path()), exist_ok=True)
     with open(unit_path(), "w", encoding="utf-8") as f:
         f.write(f"""[Unit]
-Description=Spotify Soloist, the headless player Omaspot plays on
+Description=Spotify Soloist, the headless player Omaplay plays on
 After=pipewire.service pipewire-pulse.service
 
 [Service]
 ExecStart="{soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0
 Restart=on-failure
 RestartSec=5
-# Exit 10 means the build expired: restarting won't help, `omaspot soloist update` will.
+# Exit 10 means the build expired: restarting won't help, `omaplay soloist update` will.
 RestartPreventExitStatus=10
 
 [Install]
@@ -830,12 +830,12 @@ def soloist_update():
 
 def soloist_setup():
     """Interactive, in a terminal: prints for a person, not JSON."""
-    print("Spotify Soloist for Omaspot")
+    print("Spotify Soloist for Omaplay")
     print("By using Soloist you accept Spotify's Terms of Use: https://www.spotify.com/legal/end-user-agreement/\n")
     print("Downloading Soloist from Spotify...")
     print(install_soloist(), flush=True)
     print("\nGenerate an API key at https://developer.spotify.com/dashboard/soloist (needs Premium).", flush=True)
-    # Soloist reads the key from this terminal, so it never passes through Omaspot.
+    # Soloist reads the key from this terminal, so it never passes through Omaplay.
     if subprocess.run([soloist_path(), "setup-api-key"], check=False).returncode != 0:
         raise Failure("soloist_key", "Soloist did not accept the key")
     write_unit()
@@ -849,7 +849,7 @@ def soloist_setup():
     deadline = time.time() + PAIR_WAIT
     while time.time() < deadline:
         if soloist_ctl("now")[0] == 0:
-            print("\nPaired. Omaspot now plays on Soloist. You can close this window.")
+            print("\nPaired. Omaplay now plays on Soloist. You can close this window.")
             return 0
         time.sleep(2)
     print("\nNot paired yet. Pick the device in Spotify whenever you are ready; Soloist keeps waiting.")

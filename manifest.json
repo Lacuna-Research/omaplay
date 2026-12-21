@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "lacuna.omaspot",
-  "name": "Omaspot",
+  "id": "lacuna.omaplay",
+  "name": "Omaplay",
   "version": "0.3.0",
   "author": "Lacuna Research",
   "description": "Spotify from the keyboard: one line to type a command or what to play.",
@@ -12,7 +12,7 @@
     "barWidget": "Panel.qml"
   },
   "barWidget": {
-    "displayName": "Omaspot",
+    "displayName": "Omaplay",
     "description": "Type /next, /vol 40 or a song, album or artist to play it on Spotify",
     "category": "Media",
     "aliases": [
