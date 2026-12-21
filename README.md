@@ -10,6 +10,9 @@ alice in chains unplugged   play the best match: here, the album
 ```
 
 There is no window. A Spotify icon sits in the bar, and the line drops down from it.
+Music plays on [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist),
+Spotify's official headless player, so the Spotify app can stay closed. Without
+Soloist, Omaspot drives the Spotify app instead.
 
 ## Commands
 
@@ -24,13 +27,21 @@ There is no window. A Spotify icon sits in the bar, and the line drops down from
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
+| `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
 
 Type `/` for the list. Up and Down pick a command, Tab completes it, Escape closes.
 Middle-click the icon to play or pause.
 
-Commands that only work the Spotify app (play, pause, next, previous, mute, volume,
-shuffle) need no sign-in: they go to the app over MPRIS. Search and `/repeat` use the
-Spotify Web API, which needs a sign-in and Spotify Premium.
+## Which player it uses
+
+Player commands go to Soloist while it is the active Spotify device, else to the
+Spotify app if it is open, else to Soloist, which then takes over. A search plays on
+Soloist first. If Soloist isn't installed or paired, it plays on the Spotify app, and
+opens the app if it is closed.
+
+Player commands need no sign-in: Soloist takes them through `soloist ctl`, the app
+over MPRIS. Search needs a sign-in, because only the Spotify Web API can search. So
+does `/repeat` on the app, which ignores repeat changes over MPRIS.
 
 ## Install
 
@@ -68,6 +79,30 @@ Omaspot saves the client ID in `~/.config/omaspot/config.json` and the sign-in i
 client secret. Spotify ends a sign-in after six months: when search asks you to sign
 in again, type `/login`. `/account` shows how many days are left.
 
+## Set up Soloist
+
+You need a Spotify Premium account. Type `/soloist setup`. A terminal opens and:
+
+1. downloads the Soloist build for this computer from Spotify,
+2. asks for a Soloist API key: generate one at the
+   [Soloist API key page](https://developer.spotify.com/dashboard/soloist) and paste it.
+   Soloist reads it without showing it and stores it itself, in `~/.local/share/soloist`,
+3. installs and starts `omaspot-soloist.service`, a systemd user service that starts
+   Soloist when you log in,
+4. waits while you pair it once: on your phone, on the same network, open Spotify, tap
+   the devices icon and pick "*hostname* Soloist".
+
+Spotify stops each Soloist build working 90 days after it was built, and does not
+allow anyone to pass builds on, so no package can update it. Two weeks before the end
+Omaspot warns you when you open it: type `/soloist update`. Omaspot never updates
+Soloist on its own, because that would run a newly downloaded program without you
+asking.
+
+Soloist's files: the program in `~/.local/share/omaspot/soloist/`, its key and pairing
+in `~/.local/share/soloist/`, the service in
+`~/.config/systemd/user/omaspot-soloist.service`. To remove it:
+`systemctl --user disable --now omaspot-soloist`, then trash those three.
+
 ## How search picks a match
 
 Omaspot asks Spotify for the top five tracks, albums, artists and playlists, then
@@ -77,8 +112,8 @@ wins, so `alice in chains` plays the artist and `alice in chains unplugged` play
 album. Albums, artists and playlists play from the start; a single track plays, and
 Spotify carries on with similar songs.
 
-It plays on the device Spotify is already using. If none is active, it picks the
-Spotify app on this computer, and starts the app if it isn't running.
+Without Soloist, it plays on the device Spotify is already using. If none is active,
+it picks the Spotify app on this computer, and starts the app if it isn't running.
 
 ## Development
 
@@ -89,6 +124,6 @@ omarchy plugin validate .
 omarchy agent look plugin .
 ```
 
-`bin/omaspot` is the only part that talks to the network. It uses Python's standard
+`bin/omaspot` is the only part that talks to the network or runs Soloist. It uses Python's standard
 library, so there is nothing to install. The panel runs it with an argument list,
 never through a shell.

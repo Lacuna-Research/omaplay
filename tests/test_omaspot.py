@@ -3,10 +3,12 @@ throwaway XDG directory. Run: python3 -m unittest discover -s tests"""
 
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -53,19 +55,41 @@ class TempState(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.env = {"XDG_CONFIG_HOME": os.path.join(self.dir.name, "config"),
-                    "XDG_STATE_HOME": os.path.join(self.dir.name, "state")}
+                    "XDG_STATE_HOME": os.path.join(self.dir.name, "state"),
+                    "XDG_DATA_HOME": os.path.join(self.dir.name, "data")}
         saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in saved.items()])
-        real_request = omaspot.request
-        self.addCleanup(lambda: setattr(omaspot, "request", real_request))
+        for name in ("request", "run_command", "fetch"):
+            real = getattr(omaspot, name)
+            self.addCleanup(setattr, omaspot, name, real)
+        real_sleep = omaspot.time.sleep
+        omaspot.time.sleep = lambda seconds: None
+        self.addCleanup(setattr, omaspot.time, "sleep", real_sleep)
         self.calls = []
+        self.commands = []
+        # No Soloist unless a test installs one, and no real programs run.
+        self.fake_commands(lambda argv: (0, "", ""))
 
     def fake(self, handler):
         def request(method, url, form=None, body=None, token=None):
             self.calls.append((method, url, form, body))
             return handler(method, url, form, body)
         omaspot.request = request
+
+    def fake_commands(self, handler):
+        def run_command(argv, timeout=20):
+            self.commands.append(list(argv))
+            return handler(list(argv))
+        omaspot.run_command = run_command
+
+    def install_fake_soloist(self):
+        path = Path(omaspot.soloist_path())
+        path.parent.mkdir(parents=True)
+        path.write_text("#!/bin/sh\n")
+
+    def ctl_calls(self):
+        return [c[2:] for c in self.commands if c[1:2] == ["ctl"]]
 
     def write_token(self, **fields):
         token = {"access_token": "old", "refresh_token": "r1", "expires_at": 0, "authorized_at": 1000}
@@ -154,7 +178,7 @@ class Play(TempState):
 
         self.fake(handler)
         result = omaspot.play("  Alice in Chains   unplugged ")
-        self.assertEqual(result, {"ok": True, "type": "album", "title": "Unplugged", "by": "Alice In Chains"})
+        self.assertEqual(result, {"ok": True, "type": "album", "title": "Unplugged", "by": "Alice In Chains", "player": "app"})
         method, url, _, body = self.calls[-1]
         self.assertEqual((method, body), ("PUT", {"context_uri": "spotify:album:unplugged"}))
         self.assertIn("device_id=dev1", url)
@@ -202,6 +226,134 @@ class Repeat(TempState):
         self.fake(lambda *a: (204, None))
         omaspot.repeat("off")
         self.assertEqual([c[0] for c in self.calls], ["PUT"])
+
+
+VERSION = "soloist 2.1.1.2 build 1797854471 (20261221) (gf827bc67b2) (linux/x86_64)\n"
+SEARCH_THEN_DEVICES = {
+    "search": (200, AIC_RESULTS),
+    "devices": (200, {"devices": [{"id": "app", "name": "lennarchy", "type": "Computer"}]}),
+    "play": (204, None),
+}
+
+
+def web_api(method, url, form, body):
+    if "/search?" in url:
+        return SEARCH_THEN_DEVICES["search"]
+    if url.endswith("/me/player/devices"):
+        return SEARCH_THEN_DEVICES["devices"]
+    return SEARCH_THEN_DEVICES["play"]
+
+
+class Soloist(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
+
+    def test_build_date_comes_from_the_version_line(self):
+        self.assertEqual(omaspot.build_epoch(VERSION), 1797854471)
+        self.assertEqual(omaspot.build_epoch("soloist 2.1.1.2"), 0)
+        self.assertEqual(omaspot.build_epoch(""), 0)
+
+    def test_status_when_not_installed(self):
+        self.assertEqual(omaspot.soloist_status(), {"ok": True, "installed": False})
+
+    def test_status_gives_version_expiry_and_service_state(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (0, VERSION, "") if argv[-1] == "--version" else (3, "", ""))
+        status = omaspot.soloist_status()
+        self.assertEqual((status["version"], status["expires"], status["running"]),
+                         ("2.1.1.2", 1797854471 + 90 * 86400, False))
+
+    def test_search_plays_on_soloist_first(self):
+        self.install_fake_soloist()
+        self.fake(web_api)
+        result = omaspot.play("alice in chains unplugged")
+        self.assertEqual((result["player"], result["title"]), ("soloist", "Unplugged"))
+        self.assertEqual(self.ctl_calls(), [["activate"], ["play", "spotify:album:unplugged"]])
+        self.assertFalse(any("/me/player/play" in c[1] for c in self.calls))
+
+    def test_unpaired_soloist_falls_back_to_the_app(self):
+        self.install_fake_soloist()
+        self.fake_commands(lambda argv: (3, "", "not logged in") if argv[1:] == ["ctl", "activate"] else (0, "", ""))
+        self.fake(web_api)
+        result = omaspot.play("alice in chains unplugged")
+        self.assertEqual(result["player"], "app")
+        self.assertNotIn(["systemctl", "--user", "start", omaspot.SOLOIST_UNIT], self.commands)
+        self.assertEqual(self.calls[-1][3], {"context_uri": "spotify:album:unplugged"})
+
+    def test_no_soloist_plays_on_the_app_without_running_anything(self):
+        self.fake(web_api)
+        self.assertEqual(omaspot.play("unplugged")["player"], "app")
+        self.assertEqual(self.commands, [])
+
+    def test_stopped_soloist_is_started_then_used(self):
+        self.install_fake_soloist()
+        answers = iter([2, 3, 0])  # not running; loading the session; ready
+        self.fake_commands(lambda argv: (next(answers), "", "") if argv[1:] == ["ctl", "activate"] else (0, "", ""))
+        self.assertTrue(omaspot.ensure_soloist())
+        self.assertIn(["systemctl", "--user", "start", omaspot.SOLOIST_UNIT], self.commands)
+
+    def test_ctl_validates_before_running(self):
+        self.install_fake_soloist()
+        for args in (["volume", "140"], ["volume", "-1"], ["repeat", "sometimes"], ["shuffle", "yes"],
+                     ["play", "spotify:album:x; rm -rf ~"], ["seek", "10"], ["next", "now"], []):
+            with self.subTest(args=args), self.assertRaises(omaspot.Failure) as caught:
+                omaspot.soloist_control(args)
+            self.assertEqual(caught.exception.code, "usage")
+        self.assertEqual(self.commands, [])
+
+    def test_ctl_maps_soloist_exit_codes(self):
+        self.install_fake_soloist()
+        for code, error in ((2, "soloist_down"), (3, "soloist_pair")):
+            self.fake_commands(lambda argv, code=code: (code, "", "x"))
+            with self.subTest(code=code), self.assertRaises(omaspot.Failure) as caught:
+                omaspot.soloist_control(["next"])
+            self.assertEqual(caught.exception.code, error)
+        self.fake_commands(lambda argv: (0, "", ""))
+        self.assertEqual(omaspot.soloist_control(["volume", "40"]), {"ok": True})
+        self.assertEqual(self.ctl_calls()[-1], ["volume", "40"])
+
+    def fake_archive(self, members):
+        def fetch(url, dest):
+            self.assertTrue(url.startswith("https://soloist-builds.spotifycdn.com/soloist_release_"))
+            with tarfile.open(dest, "w:gz") as tar:
+                for name, text in members.items():
+                    data = text.encode()
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    info.mode = 0o644
+                    tar.addfile(info, io.BytesIO(data))
+        omaspot.fetch = fetch
+
+    def test_install_puts_only_the_executable_in_place(self):
+        omaspot.run_command = self.real_run_command
+        self.fake_archive({"CHANGELOG.md": "x", "soloist": "#!/bin/sh\necho '" + VERSION.strip() + "'\n"})
+        self.assertEqual(omaspot.install_soloist(), VERSION.strip())
+        installed = Path(omaspot.soloist_path())
+        self.assertEqual(sorted(p.name for p in installed.parent.iterdir()), ["soloist"])
+        self.assertTrue(os.access(installed, os.X_OK))
+
+    def test_install_refuses_an_archive_without_soloist(self):
+        self.fake_archive({"README": "x"})
+        with self.assertRaises(omaspot.Failure) as caught:
+            omaspot.install_soloist()
+        self.assertEqual(caught.exception.code, "soloist_download")
+        self.assertFalse(os.path.exists(omaspot.soloist_path()))
+
+    def test_install_refuses_a_build_that_does_not_run(self):
+        omaspot.run_command = self.real_run_command
+        self.fake_archive({"soloist": "#!/bin/sh\nexit 1\n"})
+        with self.assertRaises(omaspot.Failure):
+            omaspot.install_soloist()
+        self.assertFalse(os.path.exists(omaspot.soloist_path()))
+
+    def test_unit_runs_this_build_and_stops_on_expiry(self):
+        omaspot.write_unit()
+        unit = Path(omaspot.unit_path()).read_text()
+        self.assertIn(f'ExecStart="{omaspot.soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0', unit)
+        self.assertIn("RestartPreventExitStatus=10", unit)
+
+    real_run_command = staticmethod(omaspot.run_command)
 
 
 class Cli(unittest.TestCase):

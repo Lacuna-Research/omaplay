@@ -1,6 +1,6 @@
 # Roadmap
 
-Open items for Omaspot, as of 0.1.0.
+Open items for Omaspot, as of 0.2.0.
 
 ## Sign in and play the first search
 
@@ -12,6 +12,22 @@ then check that:
 - a search with Spotify closed starts the app and plays on it,
 - `/repeat` steps off → all → track,
 - `/account` shows about 182 days.
+
+## Pair Soloist and play on it
+
+`/soloist setup` has run up to the key prompt: the download, install and version check
+work, and the build is installed. With a real key, check that:
+
+- pairing from the phone ends the setup with "Paired",
+- a search plays on Soloist with the Spotify app closed, and the bar's now-playing line
+  follows `soloist ctl trace`,
+- `/next`, `/vol 40`, `/mute`, `/shuffle` and `/repeat` reach Soloist,
+- with the app playing and Soloist idle, the commands go to the app,
+- after a logout and login, the service starts Soloist and the pairing holds.
+
+Player commands to a Soloist that isn't the active device (another device is
+playing, the app is closed) go to Soloist without making it active, and only `play`
+activates it. Decide from use whether they should follow the phone instead.
 
 Tune `score()` in `bin/omaspot` on real results if a common query picks the wrong
 kind.

@@ -4,8 +4,9 @@
 // A line that starts with "/" is a command; anything else is a search to play.
 // parse() returns one of:
 //   { kind: "none" }                          nothing typed
-//   { kind: "player", name, value }           runs on the Spotify app (MPRIS)
+//   { kind: "player", name, value }           runs on Soloist or the Spotify app
 //   { kind: "helper", args }                  runs bin/omaspot with args
+//   { kind: "setup" }                         opens Soloist's setup in a terminal
 //   { kind: "error", key, arg }               key names an i18n message
 
 var MAX_QUERY = 200
@@ -29,12 +30,12 @@ var COMMANDS = [
   { name: "playlist", aliases: [], arg: "required", hint: "…" },
   { name: "login", aliases: [], arg: "optional", hint: "client ID" },
   { name: "logout", aliases: [], arg: "none", hint: "" },
-  { name: "account", aliases: ["status"], arg: "none", hint: "" }
+  { name: "account", aliases: ["status"], arg: "none", hint: "" },
+  { name: "soloist", aliases: [], arg: "optional", hint: "setup | update" }
 ]
 
 var SEARCH_TYPES = { track: true, album: true, artist: true, playlist: true }
-// Spotify's names for repeat modes. The app ignores MPRIS loop changes, so
-// repeat goes through the Web API.
+// Spotify's names for repeat modes.
 var REPEAT_MODES = { off: "off", all: "context", context: "context", track: "track", one: "track" }
 
 function find(word) {
@@ -92,10 +93,17 @@ function parse(text) {
     return { kind: "error", key: "error.badChoice", arg: "on | off" }
   }
   if (name === "repeat") {
-    if (arg === "") return { kind: "helper", args: ["repeat"] }
+    if (arg === "") return { kind: "player", name: "repeat", value: "cycle" }
     var mode = REPEAT_MODES[arg.toLowerCase()]
     if (!mode) return { kind: "error", key: "error.badChoice", arg: "off | all | track" }
-    return { kind: "helper", args: ["repeat", mode] }
+    return { kind: "player", name: "repeat", value: mode }
+  }
+  if (name === "soloist") {
+    var action = arg.toLowerCase()
+    if (action === "") return { kind: "helper", args: ["soloist", "status"] }
+    if (action === "setup") return { kind: "setup" }
+    if (action === "update") return { kind: "helper", args: ["soloist", "update"] }
+    return { kind: "error", key: "error.badChoice", arg: "setup | update" }
   }
   return { kind: "player", name: name, value: null }
 }
@@ -124,6 +132,13 @@ function completeLine(text) {
   return "/" + options[0].name + (options[0].arg === "none" ? "" : " ")
 }
 
+// Repeat steps off, all, track, as Spotify's own button does.
+function nextRepeat(current) {
+  if (current === "off") return "context"
+  if (current === "context") return "track"
+  return "off"
+}
+
 function clampVolume(current, change) {
   var percent = change.absolute !== undefined ? change.absolute : Math.round(current * 100) + change.relative
   return Math.max(0, Math.min(100, percent)) / 100
@@ -135,6 +150,7 @@ if (typeof module !== "undefined") {
     parse: parse,
     complete: complete,
     completeLine: completeLine,
+    nextRepeat: nextRepeat,
     clampVolume: clampVolume
   }
 }
