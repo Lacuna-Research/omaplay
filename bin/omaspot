@@ -339,13 +339,21 @@ def describe(kind, item):
     return name, by[:200]
 
 
+# "(2022 Remaster)", "[Deluxe]", " - Live at the Majestic Theatre": the part of
+# a title that names an edition, not the work.
+EDITION_SUFFIX = re.compile(r"\s*(\([^)]*\)|\[[^\]]*\]|\s-\s.*)\s*$")
+
+
 def score(query_words, kind, item, position):
     """How well one result answers the query. Higher is better.
 
     Coverage of the query's words by the title and artists counts most; title
     words the query didn't ask for count a little against, so "Alice in Chains
-    unplugged" prefers the album "MTV Unplugged" to a live track with a long
-    title. An artist whose name is the whole query wins outright.
+    unplugged" prefers the album "Unplugged" to a live track with a long title.
+    Edition suffixes such as "(2022 Remaster)" or " - Live at ..." don't count
+    against: Spotify's top result often carries one. Spotify's top artist wins
+    outright when its name is the whole query; a lower-ranked artist of that
+    name is usually a cover act, so it gets no bonus.
     """
     name, by = describe(kind, item)
     name_words = set(words(name))
@@ -354,10 +362,11 @@ def score(query_words, kind, item, position):
     if not wanted:
         return 0.0
     coverage = len(wanted & all_words) / len(wanted)
-    extra = len(name_words - wanted) / max(len(name_words), 1)
+    core_words = set(words(EDITION_SUFFIX.sub("", name))) or name_words
+    extra = len(core_words - wanted) / max(len(core_words), 1)
     value = coverage * 10 - extra * 2
-    value += {"artist": 0.0, "album": 0.3, "track": 0.2, "playlist": -0.5}[kind]
-    if kind == "artist" and name_words == wanted:
+    value += {"artist": 0.0, "album": 0.2, "track": 0.3, "playlist": -0.5}[kind]
+    if kind == "artist" and position == 0 and name_words == wanted:
         value += 3
     value += max(0, 2 - position) * 0.25
     return value
