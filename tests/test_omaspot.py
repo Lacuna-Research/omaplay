@@ -107,6 +107,35 @@ class Ranking(unittest.TestCase):
         kind, item = omaspot.best_match(AIC_RESULTS, "alice in chains", omaspot.TYPES)
         self.assertEqual((kind, item["uri"]), ("artist", "spotify:artist:aic"))
 
+    def test_edition_suffix_does_not_count_against_a_title(self):
+        # Spotify's real top two albums for "dirt", 2026-12-21.
+        results = {"albums": {"items": [
+            album("Dirt (2022 Remaster)", "Alice In Chains", "spotify:album:aic"),
+            album("Dirt", "Lester", "spotify:album:lester"),
+        ]}}
+        _, item = omaspot.best_match(results, "dirt", ("album",))
+        self.assertEqual(item["uri"], "spotify:album:aic")
+
+    def test_artist_bonus_goes_only_to_spotifys_top_artist(self):
+        # Cut down from Spotify's real results for "the dark side of the moon".
+        results = {
+            "tracks": {"items": [track("Brain Damage", "Pink Floyd", "spotify:track:bd")]},
+            "albums": {"items": [album("The Dark Side of the Moon", "Pink Floyd", "spotify:album:dsotm")]},
+            "artists": {"items": [artist("Pink Floyd", "spotify:artist:pf"),
+                                  artist("The Dark Side of the Moon", "spotify:artist:cover")]},
+        }
+        kind, item = omaspot.best_match(results, "the dark side of the moon", omaspot.TYPES)
+        self.assertEqual((kind, item["uri"]), ("album", "spotify:album:dsotm"))
+
+    def test_song_title_means_the_song_over_an_album_of_that_name(self):
+        # Spotify's real top results for "bohemian rhapsody".
+        results = {
+            "tracks": {"items": [track("Bohemian Rhapsody - Remastered 2011", "Queen", "spotify:track:br")]},
+            "albums": {"items": [album("Bohemian Rhapsody (The Original Soundtrack)", "Queen", "spotify:album:ost")]},
+        }
+        kind, item = omaspot.best_match(results, "bohemian rhapsody", omaspot.TYPES)
+        self.assertEqual((kind, item["uri"]), ("track", "spotify:track:br"))
+
     def test_accents_and_case_do_not_matter(self):
         results = {"tracks": {"items": [track("Café del Mar", "Energy 52", "spotify:track:c")]}}
         _, item = omaspot.best_match(results, "CAFE DEL MAR", ("track",))
