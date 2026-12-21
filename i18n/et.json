@@ -74,6 +74,7 @@
   "cast.playing": "Mängib",
   "cast.unnamed": "Nimetu vastuvõtja (%1)",
   "cast.none": "Spotify ei näe ühtegi seadet. Ava Spotify seadmes või ärata ta üles üles ja proovi uuesti.",
+  "status.castUnavailable": "%1 ei vastanud, seega esitus käib siin. Seade jääb valituks.",
   "error.api": "Spotify keeldus: %1",
   "error.state": "Omaplay salvestatud sisselogimist või seadeid ei saa lugeda: %1",
   "error.internal": "Omaplay jooksis vea otsa: %1",

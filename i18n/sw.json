@@ -74,6 +74,7 @@
   "cast.playing": "Inacheza",
   "cast.unnamed": "Kipokezi kisicho na jina (%1)",
   "cast.none": "Spotify haioni vifaa vyovyote. Fungua Spotify kwenye kifaa, au kiamshe, kisha jaribu tena.",
+  "status.castUnavailable": "%1 haikujibu, kwa hivyo inacheza hapa. Kifaa kinabaki kimechaguliwa.",
   "error.api": "Spotify imekataa: %1",
   "error.state": "Imeshindwa kusoma kuingia au mipangilio iliyohifadhiwa ya Omaplay: %1",
   "error.internal": "Omaplay imekumbwa na hitilafu: %1",

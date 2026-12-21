@@ -27,7 +27,7 @@ Soloist, Omaplay drives the Spotify app instead.
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
 | `/queue` *text* (`/q`) | Add the best-matching song to play next |
-| `/cast`, `/cast living room` | Move playback to another Spotify Connect device |
+| `/cast`, `/cast living room` | Move playback to another Spotify Connect device, and keep playing there |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
 | `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
 
@@ -42,9 +42,10 @@ languages. The translations were made by machine; corrections are welcome.
 
 Player commands go to Soloist while it is the active Spotify device, else to the
 Spotify app if it is open, else to whatever device Spotify is playing on, such as a
-receiver you cast to. With nothing playing anywhere, `/play` starts Soloist. A search
-plays on Soloist first. If Soloist isn't installed or paired, it plays on the Spotify
-app, and opens the app if it is closed.
+receiver you cast to. With nothing playing anywhere, `/play` starts the device you
+cast to last, else Soloist. A search plays on the device you cast to last, then on
+Soloist. If Soloist isn't installed or paired, it plays on the Spotify app, and opens
+the app if it is closed.
 
 Soloist takes commands through `soloist ctl` and the app over MPRIS, with no sign-in.
 Search, `/cast` and commands to other devices go through the Spotify Web API, so they
@@ -59,6 +60,11 @@ goes back. `/cast living room` casts at once when one device matches. Some recei
 report no name; they show as "Unnamed receiver" with the start of their code. A
 device shows only while it is online: open Spotify on a phone, or wake a speaker,
 to make it appear. Google Cast and AirPlay are not Spotify Connect and don't show.
+
+The device you cast to stays your player: new songs and `/play` go to it, even after
+playback stops. When it doesn't answer, because it is off or asleep, the song plays
+here and a notification says so; it stays chosen for next time. To go back to
+Soloist, cast to Soloist.
 
 ## Install
 

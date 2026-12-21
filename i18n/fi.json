@@ -74,6 +74,7 @@
   "cast.playing": "Soi",
   "cast.unnamed": "Nimetön vastaanotin (%1)",
   "cast.none": "Spotify ei näe laitteita. Avaa Spotify laitteella tai herätä se ja yritä uudelleen.",
+  "status.castUnavailable": "%1 ei vastannut, joten toisto jatkuu täällä. Laite pysyy valittuna.",
   "error.api": "Spotify hylkäsi: %1",
   "error.state": "Omaplayn tallennettua kirjautumista tai asetuksia ei voi lukea: %1",
   "error.internal": "Omaplayssa on virhe: %1",

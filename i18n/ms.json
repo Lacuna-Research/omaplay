@@ -71,6 +71,7 @@
   "cast.playing": "Sedang dimainkan",
   "cast.unnamed": "Penerima tanpa nama (%1)",
   "cast.none": "Spotify tidak nampak sebarang peranti. Buka Spotify pada peranti itu, atau hidupkannya, dan cuba lagi.",
+  "status.castUnavailable": "%1 tidak menjawab, jadi dimainkan di sini. Peranti kekal dipilih.",
   "error.api": "Spotify menolak: %1",
   "error.state": "Tidak dapat membaca log masuk atau tetapan Omaplay yang disimpan: %1",
   "error.internal": "Omaplay menemui pepijat: %1",

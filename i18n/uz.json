@@ -74,6 +74,7 @@
   "cast.playing": "Ijro etilmoqda",
   "cast.unnamed": "Nomsiz qabul qilgich (%1)",
   "cast.none": "Spotify hech qanday qurilmani ko‘rmayapti. Qurilmada Spotify’ni oching yoki uni uyg‘oting va qayta urining.",
+  "status.castUnavailable": "%1 javob bermadi, shuning uchun shu yerda ijro etiladi. Qurilma tanlanganicha qoladi.",
   "error.api": "Spotify rad etdi: %1",
   "error.state": "Omaplay’ning saqlangan kirishi yoki sozlamalarini o‘qib bo‘lmadi: %1",
   "error.internal": "Omaplay’da xato yuz berdi: %1",

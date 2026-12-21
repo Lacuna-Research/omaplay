@@ -74,6 +74,7 @@
   "cast.playing": "Speelt af",
   "cast.unnamed": "Naamloze ontvanger (%1)",
   "cast.none": "Spotify ziet geen apparaten. Open Spotify op het apparaat, of maak het wakker, en probeer opnieuw.",
+  "status.castUnavailable": "%1 reageerde niet, dus het speelt hier. Het apparaat blijft gekozen.",
   "error.api": "Spotify weigerde: %1",
   "error.state": "Kan de opgeslagen inlog of instellingen van Omaplay niet lezen: %1",
   "error.internal": "Omaplay kreeg een bug: %1",

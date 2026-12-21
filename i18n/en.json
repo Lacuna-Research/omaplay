@@ -74,6 +74,7 @@
   "cast.playing": "Playing",
   "cast.unnamed": "Unnamed receiver (%1)",
   "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again.",
+  "status.castUnavailable": "%1 didn't answer, so this plays here. It stays your cast device.",
   "error.api": "Spotify refused: %1",
   "error.state": "Can't read Omaplay's saved sign-in or settings: %1",
   "error.internal": "Omaplay hit a bug: %1",

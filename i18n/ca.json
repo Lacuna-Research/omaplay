@@ -77,6 +77,7 @@
   "cast.playing": "Reproduint",
   "cast.unnamed": "Receptor sense nom (%1)",
   "cast.none": "Spotify no veu cap dispositiu. Obre Spotify al dispositiu, o desperta’l, i torna-ho a provar.",
+  "status.castUnavailable": "%1 no ha respost, així que es reprodueix aquí. Continua sent el teu dispositiu.",
   "error.api": "Spotify ha refusat: %1",
   "error.state": "No es pot llegir la sessió o la configuració desada d’Omaplay: %1",
   "error.internal": "Omaplay ha trobat un error: %1",

@@ -74,6 +74,7 @@
   "cast.playing": "Spilles nå",
   "cast.unnamed": "Mottaker uten navn (%1)",
   "cast.none": "Spotify ser ingen enheter. Åpne Spotify på enheten eller vekk den, og prøv igjen.",
+  "status.castUnavailable": "%1 svarte ikke, så det spilles her. Enheten forblir valgt.",
   "error.api": "Spotify avviste: %1",
   "error.state": "Kan ikke lese Omaplays lagrede innlogging eller innstillinger: %1",
   "error.internal": "Omaplay traff en feil: %1",

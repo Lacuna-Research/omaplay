@@ -71,6 +71,7 @@
   "cast.playing": "正在播放",
   "cast.unnamed": "未命名接收器（%1）",
   "cast.none": "Spotify 未发现任何设备。请在设备上打开 Spotify 或将其唤醒，然后重试。",
+  "status.castUnavailable": "%1 没有响应，所以改在本机播放。该设备仍保持选中。",
   "error.api": "Spotify 拒绝了请求：%1",
   "error.state": "无法读取 Omaplay 保存的登录信息或设置：%1",
   "error.internal": "Omaplay 遇到了错误：%1",

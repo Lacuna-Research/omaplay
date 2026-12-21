@@ -74,6 +74,7 @@
   "cast.playing": "Í spilun",
   "cast.unnamed": "Ónefndur móttakari (%1)",
   "cast.none": "Spotify sér engin tæki. Opnaðu Spotify á tækinu, eða vektu það, og reyndu aftur.",
+  "status.castUnavailable": "%1 svaraði ekki, svo spilað er hér. Tækið er áfram valið.",
   "error.api": "Spotify hafnaði: %1",
   "error.state": "Get ekki lesið vistaða innskráningu eða stillingar Omaplay: %1",
   "error.internal": "Villa kom upp í Omaplay: %1",

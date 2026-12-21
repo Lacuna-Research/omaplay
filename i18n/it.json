@@ -77,6 +77,7 @@
   "cast.playing": "In riproduzione",
   "cast.unnamed": "Ricevitore senza nome (%1)",
   "cast.none": "Spotify non vede dispositivi. Apri Spotify sul dispositivo, o riattivalo, e riprova.",
+  "status.castUnavailable": "%1 non ha risposto, quindi si riproduce qui. Resta il dispositivo scelto.",
   "error.api": "Spotify ha rifiutato: %1",
   "error.state": "Impossibile leggere l’accesso o le impostazioni salvati di Omaplay: %1",
   "error.internal": "Omaplay ha incontrato un bug: %1",

@@ -77,6 +77,7 @@
   "cast.playing": "Atskaņo",
   "cast.unnamed": "Uztvērējs bez nosaukuma (%1)",
   "cast.none": "Spotify neredz nevienu ierīci. Atver Spotify ierīcē vai pamodini to un mēģini vēlreiz.",
+  "status.castUnavailable": "%1 neatbildēja, tāpēc atskaņo šeit. Ierīce paliek izvēlēta.",
   "error.api": "Spotify atteica: %1",
   "error.state": "Nevar nolasīt Omaplay saglabāto pierakstīšanos vai iestatījumus: %1",
   "error.internal": "Omaplay radās kļūda: %1",

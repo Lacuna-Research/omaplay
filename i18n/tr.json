@@ -74,6 +74,7 @@
   "cast.playing": "Çalıyor",
   "cast.unnamed": "Adsız alıcı (%1)",
   "cast.none": "Spotify hiçbir cihaz görmüyor. Cihazda Spotify'ı aç ya da cihazı uyandır ve yeniden dene.",
+  "status.castUnavailable": "%1 yanıt vermedi, bu yüzden burada çalıyor. Cihaz seçili kalır.",
   "error.api": "Spotify reddetti: %1",
   "error.state": "Omaplay'in kayıtlı oturumu veya ayarları okunamıyor: %1",
   "error.internal": "Omaplay bir hatayla karşılaştı: %1",

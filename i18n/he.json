@@ -77,6 +77,7 @@
   "cast.playing": "מתנגן",
   "cast.unnamed": "מקלט ללא שם (%1)",
   "cast.none": "Spotify לא רואה מכשירים. פתחו את Spotify במכשיר, או העירו אותו, ונסו שוב.",
+  "status.castUnavailable": "%1 לא ענה, ולכן הניגון כאן. המכשיר נשאר נבחר.",
   "error.api": "Spotify סירב: %1",
   "error.state": "אין אפשרות לקרוא את ההתחברות או ההגדרות ששמר Omaplay: %1",
   "error.internal": "ב-Omaplay אירעה שגיאה: %1",

@@ -86,6 +86,7 @@
   "cast.playing": "قيد التشغيل",
   "cast.unnamed": "مستقبِل بلا اسم (%1)",
   "cast.none": "لا يرى Spotify أي أجهزة. افتح Spotify على الجهاز أو أيقظه، ثم حاول مجددًا.",
+  "status.castUnavailable": "لم يستجب %1، لذلك يعمل هنا. يبقى جهاز البث المختار.",
   "error.api": "رفض Spotify: %1",
   "error.state": "تعذّرت قراءة تسجيل الدخول أو الإعدادات المحفوظة لـ Omaplay: %1",
   "error.internal": "واجه Omaplay خللًا: %1",

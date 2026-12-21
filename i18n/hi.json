@@ -74,6 +74,7 @@
   "cast.playing": "चल रहा है",
   "cast.unnamed": "बिना नाम का रिसीवर (%1)",
   "cast.none": "Spotify को कोई डिवाइस नहीं दिखता। डिवाइस पर Spotify खोलें, या उसे जगाएँ, फिर कोशिश करें।",
+  "status.castUnavailable": "%1 ने जवाब नहीं दिया, इसलिए यह यहीं चल रहा है। डिवाइस चुना हुआ ही रहेगा।",
   "error.api": "Spotify ने मना कर दिया: %1",
   "error.state": "Omaplay का सहेजा साइन-इन या सेटिंग नहीं पढ़ सका: %1",
   "error.internal": "Omaplay में बग आ गया: %1",
