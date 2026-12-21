@@ -49,6 +49,7 @@
   "error.other": "มีบางอย่างผิดพลาด: %1",
   "command.soloist": "ตัวเล่นแบบไม่มีหน้าจอ: สถานะ ตั้งค่า อัปเดต",
   "status.soloistMissing": "ยังไม่ได้ติดตั้ง Soloist พิมพ์ /soloist setup เพื่อติดตั้ง",
+  "status.soloistDownload": "ในหน้า Spotify ที่เปิดขึ้น ให้ดาวน์โหลด %1 แล้วพิมพ์ /soloist update",
   "status.soloistStopped": "ติดตั้ง Soloist แล้วแต่ยังไม่ทำงาน จะเริ่มทำงานเมื่อคุณเล่นอะไรสักอย่าง",
   "status.soloistUnpaired": "Soloist %1 ทำงานอยู่แต่ยังไม่ได้จับคู่: ใน Spotify บนโทรศัพท์ ให้เลือกอุปกรณ์ของมันหนึ่งครั้ง",
   "status.soloistReady": {
@@ -61,7 +62,7 @@
   "error.soloist_down": "Soloist ไม่ได้ทำงานอยู่ พิมพ์ /soloist เพื่อตรวจสอบ",
   "error.soloist_pair": "Soloist ยังไม่ได้จับคู่: ใน Spotify บนโทรศัพท์ ให้เลือกอุปกรณ์ของมันหนึ่งครั้ง",
   "error.soloist_missing": "ยังไม่ได้ติดตั้ง Soloist พิมพ์ /soloist setup",
-  "error.soloist_download": "ดาวน์โหลด Soloist จาก Spotify ไม่ได้",
+  "error.soloist_archive": "ไฟล์เก็บถาวร Soloist ในโฟลเดอร์ดาวน์โหลดใช้ไม่ได้ ดาวน์โหลดใหม่อีกครั้ง",
   "error.soloist_arch": "Spotify ไม่มีบิลด์ Soloist สำหรับคอมพิวเตอร์เครื่องนี้",
   "error.soloist_key": "Soloist ไม่ยอมรับคีย์ API",
   "command.cast": "เล่นบนอุปกรณ์อื่น",

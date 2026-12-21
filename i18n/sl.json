@@ -52,6 +52,7 @@
   "error.other": "Nekaj je šlo narobe: %1",
   "command.soloist": "Predvajalnik brez okna: stanje, namestitev, posodobitev",
   "status.soloistMissing": "Soloist ni nameščen. Vnesi /soloist setup za namestitev.",
+  "status.soloistDownload": "Na odprti strani Spotify prenesite %1 in nato vnesite /soloist update.",
   "status.soloistStopped": "Soloist je nameščen, vendar ne teče. Zažene se, ko kaj predvajaš.",
   "status.soloistUnpaired": "Soloist %1 teče, vendar ni seznanjen: v Spotifyju na telefonu enkrat izberi njegovo napravo.",
   "status.soloistReady": {
@@ -70,7 +71,7 @@
   "error.soloist_down": "Soloist ne teče. Vnesi /soloist za preverjanje.",
   "error.soloist_pair": "Soloist ni seznanjen: v Spotifyju na telefonu enkrat izberi njegovo napravo.",
   "error.soloist_missing": "Soloist ni nameščen. Vnesi /soloist setup.",
-  "error.soloist_download": "Soloista ni bilo mogoče prenesti s Spotifyja.",
+  "error.soloist_archive": "Arhiv Soloist v mapi prenosov ni deloval. Prenesite ga znova.",
   "error.soloist_arch": "Spotify nima različice Soloista za ta računalnik.",
   "error.soloist_key": "Soloist ni sprejel ključa API.",
   "command.cast": "Predvajaj na drugi napravi",

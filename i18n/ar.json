@@ -54,6 +54,7 @@
   "error.other": "حدث خطأ ما: %1",
   "command.soloist": "المشغّل بلا واجهة: الحالة، الإعداد، التحديث",
   "status.soloistMissing": "Soloist غير مثبّت. اكتب /soloist setup لتثبيته.",
+  "status.soloistDownload": "في صفحة Spotify التي فُتحت، نزّل %1، ثم اكتب /soloist update.",
   "status.soloistStopped": "Soloist مثبّت لكنه لا يعمل. يبدأ عند تشغيل شيء.",
   "status.soloistUnpaired": "Soloist %1 يعمل لكنه غير مقترن: في Spotify على هاتفك، اختر جهازه مرة واحدة.",
   "status.soloistReady": {
@@ -76,7 +77,7 @@
   "error.soloist_down": "Soloist لا يعمل. اكتب /soloist للتحقق منه.",
   "error.soloist_pair": "Soloist غير مقترن: في Spotify على هاتفك، اختر جهازه مرة واحدة.",
   "error.soloist_missing": "Soloist غير مثبّت. اكتب /soloist setup.",
-  "error.soloist_download": "تعذّر تنزيل Soloist من Spotify.",
+  "error.soloist_archive": "لم يعمل أرشيف Soloist في مجلد التنزيلات. نزّله مرة أخرى.",
   "error.soloist_arch": "لا يوفّر Spotify إصدار Soloist لهذا الحاسوب.",
   "error.soloist_key": "لم يقبل Soloist مفتاح API.",
   "command.cast": "التشغيل على جهاز آخر",

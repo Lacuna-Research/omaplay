@@ -51,6 +51,7 @@
   "error.other": "Algo correu mal: %1",
   "command.soloist": "Leitor em segundo plano: estado, configuração, atualização",
   "status.soloistMissing": "O Soloist não está instalado. Escreva /soloist setup para o instalar.",
+  "status.soloistDownload": "Na página do Spotify que abriu, transfira %1 e depois escreva /soloist update.",
   "status.soloistStopped": "O Soloist está instalado mas não está em execução. Arranca quando reproduzir algo.",
   "status.soloistUnpaired": "O Soloist %1 está em execução mas não emparelhado: no Spotify do telemóvel, escolha o respetivo dispositivo uma vez.",
   "status.soloistReady": {
@@ -67,7 +68,7 @@
   "error.soloist_down": "O Soloist não está em execução. Escreva /soloist para o verificar.",
   "error.soloist_pair": "O Soloist não está emparelhado: no Spotify do telemóvel, escolha o respetivo dispositivo uma vez.",
   "error.soloist_missing": "O Soloist não está instalado. Escreva /soloist setup.",
-  "error.soloist_download": "Não foi possível transferir o Soloist do Spotify.",
+  "error.soloist_archive": "O arquivo do Soloist na pasta de transferências não funcionou. Transfira-o novamente.",
   "error.soloist_arch": "O Spotify não tem uma versão do Soloist para este computador.",
   "error.soloist_key": "O Soloist não aceitou a chave da API.",
   "command.cast": "Reproduzir noutro dispositivo",

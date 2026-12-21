@@ -50,6 +50,7 @@
   "error.other": "Noget gik galt: %1",
   "command.soloist": "Headless-afspiller: status, opsætning, opdatering",
   "status.soloistMissing": "Soloist er ikke installeret. Skriv /soloist setup for at installere den.",
+  "status.soloistDownload": "Download %1 på den Spotify-side, der blev åbnet, og skriv derefter /soloist update.",
   "status.soloistStopped": "Soloist er installeret, men kører ikke. Den starter, når du afspiller noget.",
   "status.soloistUnpaired": "Soloist %1 kører, men er ikke parret: vælg dens enhed én gang i Spotify på din telefon.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist kører ikke. Skriv /soloist for at tjekke den.",
   "error.soloist_pair": "Soloist er ikke parret: vælg dens enhed én gang i Spotify på din telefon.",
   "error.soloist_missing": "Soloist er ikke installeret. Skriv /soloist setup.",
-  "error.soloist_download": "Kunne ikke hente Soloist fra Spotify.",
+  "error.soloist_archive": "Soloist-arkivet i din downloadmappe virkede ikke. Download det igen.",
   "error.soloist_arch": "Spotify har ingen Soloist-version til denne computer.",
   "error.soloist_key": "Soloist accepterede ikke API-nøglen.",
   "command.cast": "Afspil på en anden enhed",

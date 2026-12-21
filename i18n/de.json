@@ -50,6 +50,7 @@
   "error.other": "Etwas ist schiefgelaufen: %1",
   "command.soloist": "Headless-Player: Status, Einrichtung, Update",
   "status.soloistMissing": "Soloist ist nicht installiert. Gib /soloist setup ein, um es zu installieren.",
+  "status.soloistDownload": "Lade auf der geöffneten Spotify-Seite %1 herunter und gib dann /soloist update ein.",
   "status.soloistStopped": "Soloist ist installiert, läuft aber nicht. Es startet, sobald du etwas abspielst.",
   "status.soloistUnpaired": "Soloist %1 läuft, ist aber nicht gekoppelt: Wähle in Spotify auf deinem Handy einmal sein Gerät aus.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist läuft nicht. Gib /soloist ein, um es zu prüfen.",
   "error.soloist_pair": "Soloist ist nicht gekoppelt: Wähle in Spotify auf deinem Handy einmal sein Gerät aus.",
   "error.soloist_missing": "Soloist ist nicht installiert. Gib /soloist setup ein.",
-  "error.soloist_download": "Soloist konnte nicht von Spotify heruntergeladen werden.",
+  "error.soloist_archive": "Das Soloist-Archiv in deinem Download-Ordner hat nicht funktioniert. Lade es erneut herunter.",
   "error.soloist_arch": "Spotify hat keine Soloist-Version für diesen Computer.",
   "error.soloist_key": "Soloist hat den API-Schlüssel nicht akzeptiert.",
   "command.cast": "Auf einem anderen Gerät abspielen",

@@ -395,6 +395,10 @@ Panel {
       return
     }
     if (command === "soloist" && job.args[1] === "ctl") { done(); return }
+    if (command === "soloist" && result.download) {
+      report(strings.t("status.soloistDownload").arg(String(result.archive || "")), false)
+      return
+    }
     if (command === "soloist") {
       applySoloistStatus(result)
       report(soloistText(result), false)

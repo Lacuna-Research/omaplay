@@ -49,6 +49,7 @@
   "error.other": "Đã xảy ra lỗi: %1",
   "command.soloist": "Trình phát không giao diện: trạng thái, cài đặt, cập nhật",
   "status.soloistMissing": "Soloist chưa được cài. Gõ /soloist setup để cài.",
+  "status.soloistDownload": "Trên trang Spotify vừa mở, hãy tải %1, rồi gõ /soloist update.",
   "status.soloistStopped": "Soloist đã được cài nhưng không chạy. Nó sẽ khởi động khi bạn phát gì đó.",
   "status.soloistUnpaired": "Soloist %1 đang chạy nhưng chưa ghép nối: trong Spotify trên điện thoại, hãy chọn thiết bị của nó một lần.",
   "status.soloistReady": {
@@ -61,7 +62,7 @@
   "error.soloist_down": "Soloist không chạy. Gõ /soloist để kiểm tra.",
   "error.soloist_pair": "Soloist chưa được ghép nối: trong Spotify trên điện thoại, hãy chọn thiết bị của nó một lần.",
   "error.soloist_missing": "Soloist chưa được cài. Gõ /soloist setup.",
-  "error.soloist_download": "Không thể tải Soloist từ Spotify.",
+  "error.soloist_archive": "Tệp nén Soloist trong thư mục tải xuống không hoạt động. Hãy tải lại.",
   "error.soloist_arch": "Spotify không có bản Soloist cho máy tính này.",
   "error.soloist_key": "Soloist không chấp nhận khóa API.",
   "command.cast": "Phát trên thiết bị khác",

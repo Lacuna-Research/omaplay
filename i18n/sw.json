@@ -50,6 +50,7 @@
   "error.other": "Kuna hitilafu: %1",
   "command.soloist": "Kicheza kisicho na kiolesura: hali, usakinishaji, usasishaji",
   "status.soloistMissing": "Soloist haijasakinishwa. Andika /soloist setup ili kuisakinisha.",
+  "status.soloistDownload": "Kwenye ukurasa wa Spotify uliofunguka, pakua %1, kisha andika /soloist update.",
   "status.soloistStopped": "Soloist imesakinishwa lakini haifanyi kazi. Huanza unapocheza kitu.",
   "status.soloistUnpaired": "Soloist %1 inafanya kazi lakini haijaoanishwa: kwenye Spotify ya simu yako, chagua kifaa chake mara moja.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist haifanyi kazi. Andika /soloist ili kuikagua.",
   "error.soloist_pair": "Soloist haijaoanishwa: kwenye Spotify ya simu yako, chagua kifaa chake mara moja.",
   "error.soloist_missing": "Soloist haijasakinishwa. Andika /soloist setup.",
-  "error.soloist_download": "Imeshindwa kupakua Soloist kutoka Spotify.",
+  "error.soloist_archive": "Faili ya kumbukumbu ya Soloist kwenye folda ya vipakuliwa haikufanya kazi. Ipakue tena.",
   "error.soloist_arch": "Spotify haina toleo la Soloist kwa kompyuta hii.",
   "error.soloist_key": "Soloist haikukubali ufunguo wa API.",
   "command.cast": "Cheza kwenye kifaa kingine",

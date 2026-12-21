@@ -51,6 +51,7 @@
   "error.other": "Kaut kas nogāja greizi: %1",
   "command.soloist": "Atskaņotājs bez saskarnes: statuss, iestatīšana, atjaunināšana",
   "status.soloistMissing": "Soloist nav instalēts. Raksti /soloist setup, lai to instalētu.",
+  "status.soloistDownload": "Atvērtajā Spotify lapā lejupielādējiet %1, pēc tam ievadiet /soloist update.",
   "status.soloistStopped": "Soloist ir instalēts, bet nedarbojas. Tas startē, kad kaut ko atskaņo.",
   "status.soloistUnpaired": "Soloist %1 darbojas, bet nav sapārots: tālruņa Spotify vienreiz izvēlies tā ierīci.",
   "status.soloistReady": {
@@ -67,7 +68,7 @@
   "error.soloist_down": "Soloist nedarbojas. Raksti /soloist, lai to pārbaudītu.",
   "error.soloist_pair": "Soloist nav sapārots: tālruņa Spotify vienreiz izvēlies tā ierīci.",
   "error.soloist_missing": "Soloist nav instalēts. Raksti /soloist setup.",
-  "error.soloist_download": "Neizdevās lejupielādēt Soloist no Spotify.",
+  "error.soloist_archive": "Soloist arhīvs lejupielāžu mapē nedarbojās. Lejupielādējiet to vēlreiz.",
   "error.soloist_arch": "Spotify nav Soloist versijas šim datoram.",
   "error.soloist_key": "Soloist nepieņēma API atslēgu.",
   "command.cast": "Atskaņot citā ierīcē",

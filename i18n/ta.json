@@ -50,6 +50,7 @@
   "error.other": "ஏதோ தவறு நடந்துவிட்டது: %1",
   "command.soloist": "திரையற்ற இயக்கி: நிலை, அமைப்பு, புதுப்பிப்பு",
   "status.soloistMissing": "Soloist நிறுவப்படவில்லை. நிறுவ /soloist setup என உள்ளிடவும்.",
+  "status.soloistDownload": "திறந்த Spotify பக்கத்தில் %1 ஐப் பதிவிறக்கி, பிறகு /soloist update என தட்டச்சு செய்யவும்.",
   "status.soloistStopped": "Soloist நிறுவப்பட்டுள்ளது, ஆனால் இயங்கவில்லை. நீங்கள் ஏதாவது இயக்கும்போது அது தொடங்கும்.",
   "status.soloistUnpaired": "Soloist %1 இயங்குகிறது, ஆனால் இணைக்கப்படவில்லை: உங்கள் தொலைபேசியில் Spotify-இல் அதன் சாதனத்தை ஒருமுறை தேர்ந்தெடுக்கவும்.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist இயங்கவில்லை. சரிபார்க்க /soloist என உள்ளிடவும்.",
   "error.soloist_pair": "Soloist இணைக்கப்படவில்லை: உங்கள் தொலைபேசியில் Spotify-இல் அதன் சாதனத்தை ஒருமுறை தேர்ந்தெடுக்கவும்.",
   "error.soloist_missing": "Soloist நிறுவப்படவில்லை. /soloist setup என உள்ளிடவும்.",
-  "error.soloist_download": "Spotify-இலிருந்து Soloist-ஐப் பதிவிறக்க முடியவில்லை.",
+  "error.soloist_archive": "பதிவிறக்கங்கள் கோப்புறையில் உள்ள Soloist காப்பகம் வேலை செய்யவில்லை. மீண்டும் பதிவிறக்கவும்.",
   "error.soloist_arch": "இந்தக் கணினிக்கு Spotify-இல் Soloist பதிப்பு இல்லை.",
   "error.soloist_key": "API விசையை Soloist ஏற்கவில்லை.",
   "command.cast": "வேறொரு சாதனத்தில் இயக்கு",

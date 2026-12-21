@@ -50,6 +50,7 @@
   "error.other": "কিছু একটা ভুল হয়েছে: %1",
   "command.soloist": "হেডলেস প্লেয়ার: অবস্থা, সেটআপ, আপডেট",
   "status.soloistMissing": "Soloist ইনস্টল করা নেই। ইনস্টল করতে /soloist setup লিখুন।",
+  "status.soloistDownload": "খোলা Spotify পেজ থেকে %1 ডাউনলোড করুন, তারপর /soloist update লিখুন।",
   "status.soloistStopped": "Soloist ইনস্টল করা আছে কিন্তু চলছে না। কিছু চালালে এটি শুরু হবে।",
   "status.soloistUnpaired": "Soloist %1 চলছে কিন্তু পেয়ার করা নেই: ফোনের Spotify-এ একবার এর ডিভাইসটি বেছে নিন।",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist চলছে না। পরীক্ষা করতে /soloist লিখুন।",
   "error.soloist_pair": "Soloist পেয়ার করা নেই: ফোনের Spotify-এ একবার এর ডিভাইসটি বেছে নিন।",
   "error.soloist_missing": "Soloist ইনস্টল করা নেই। /soloist setup লিখুন।",
-  "error.soloist_download": "Spotify থেকে Soloist ডাউনলোড করা যায়নি।",
+  "error.soloist_archive": "ডাউনলোড ফোল্ডারে থাকা Soloist আর্কাইভটি কাজ করেনি। আবার ডাউনলোড করুন।",
   "error.soloist_arch": "এই কম্পিউটারের জন্য Spotify-এর কোনো Soloist সংস্করণ নেই।",
   "error.soloist_key": "Soloist API কী গ্রহণ করেনি।",
   "command.cast": "অন্য ডিভাইসে চালান",

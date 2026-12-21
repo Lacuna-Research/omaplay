@@ -50,6 +50,7 @@
   "error.other": "कुछ गड़बड़ हो गई: %1",
   "command.soloist": "हेडलेस प्लेयर: स्थिति, सेटअप, अपडेट",
   "status.soloistMissing": "Soloist इंस्टॉल नहीं है। इंस्टॉल करने के लिए /soloist setup लिखें।",
+  "status.soloistDownload": "खुले Spotify पेज से %1 डाउनलोड करें, फिर /soloist update टाइप करें।",
   "status.soloistStopped": "Soloist इंस्टॉल है पर चल नहीं रहा। कुछ चलाने पर यह शुरू होता है।",
   "status.soloistUnpaired": "Soloist %1 चल रहा है पर पेयर नहीं है: अपने फ़ोन पर Spotify में इसका डिवाइस एक बार चुनें।",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist चल नहीं रहा। जाँचने के लिए /soloist लिखें।",
   "error.soloist_pair": "Soloist पेयर नहीं है: अपने फ़ोन पर Spotify में इसका डिवाइस एक बार चुनें।",
   "error.soloist_missing": "Soloist इंस्टॉल नहीं है। /soloist setup लिखें।",
-  "error.soloist_download": "Spotify से Soloist डाउनलोड नहीं हो सका।",
+  "error.soloist_archive": "डाउनलोड फ़ोल्डर में Soloist आर्काइव काम नहीं किया। इसे दोबारा डाउनलोड करें।",
   "error.soloist_arch": "Spotify के पास इस कंप्यूटर के लिए Soloist बिल्ड नहीं है।",
   "error.soloist_key": "Soloist ने API कुंजी स्वीकार नहीं की।",
   "command.cast": "दूसरे डिवाइस पर चलाएँ",

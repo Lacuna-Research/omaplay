@@ -106,7 +106,10 @@ in again, type `/login`. `/account` shows how many days are left.
 
 You need a Spotify Premium account. Type `/soloist setup`. A terminal opens and:
 
-1. downloads the Soloist build for this computer from Spotify,
+1. opens [Spotify's Soloist download page](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
+   Download the Linux archive for this computer, such as
+   `soloist_release_x86_64.tar.gz`. When it lands in your downloads folder, Omaplay
+   takes the `soloist` program out of it and checks that it runs,
 2. asks for a Soloist API key: generate one at the
    [Soloist API key page](https://developer.spotify.com/dashboard/soloist) and paste it.
    Soloist reads it without showing it and stores it itself, in `~/.local/share/soloist`,
@@ -115,11 +118,15 @@ You need a Spotify Premium account. Type `/soloist setup`. A terminal opens and:
 4. waits while you pair it once: on your phone, on the same network, open Spotify, tap
    the devices icon and pick "*hostname* Soloist".
 
-Spotify stops each Soloist build working 90 days after it was built, and does not
-allow anyone to pass builds on, so no package can update it. Two weeks before the end
-Omaplay warns you when you open it: type `/soloist update`. Omaplay never updates
-Soloist on its own, because that would run a newly downloaded program without you
-asking.
+Omaplay never downloads Soloist itself. Spotify asks that each user get it from that
+page, and publishes no checksum that would let a program check a download. You
+download it in your browser, as you would any program.
+
+Spotify stops each Soloist build working 90 days after it was built. Two weeks before
+the end, Omaplay warns you when you open it: type `/soloist update`. If a newer archive
+is in your downloads folder, Omaplay installs it and restarts Soloist; if not, it
+opens the download page, and you type `/soloist update` again once the download is
+done.
 
 Soloist's files: the program in `~/.local/share/omaplay/soloist/`, its key and pairing
 in `~/.local/share/soloist/`, the service in

@@ -52,6 +52,7 @@
   "error.other": "Coś poszło nie tak: %1",
   "command.soloist": "Odtwarzacz bez interfejsu: stan, instalacja, aktualizacja",
   "status.soloistMissing": "Soloist nie jest zainstalowany. Wpisz /soloist setup, aby go zainstalować.",
+  "status.soloistDownload": "Na otwartej stronie Spotify pobierz %1, a potem wpisz /soloist update.",
   "status.soloistStopped": "Soloist jest zainstalowany, ale nie działa. Uruchomi się, gdy coś odtworzysz.",
   "status.soloistUnpaired": "Soloist %1 działa, ale nie jest sparowany: w Spotify na telefonie wybierz jego urządzenie raz.",
   "status.soloistReady": {
@@ -70,7 +71,7 @@
   "error.soloist_down": "Soloist nie działa. Wpisz /soloist, aby to sprawdzić.",
   "error.soloist_pair": "Soloist nie jest sparowany: w Spotify na telefonie wybierz jego urządzenie raz.",
   "error.soloist_missing": "Soloist nie jest zainstalowany. Wpisz /soloist setup.",
-  "error.soloist_download": "Nie udało się pobrać Soloist ze Spotify.",
+  "error.soloist_archive": "Archiwum Soloist w folderze pobranych nie działa. Pobierz je ponownie.",
   "error.soloist_arch": "Spotify nie ma wersji Soloist dla tego komputera.",
   "error.soloist_key": "Soloist nie przyjął klucza API.",
   "command.cast": "Odtwarzaj na innym urządzeniu",

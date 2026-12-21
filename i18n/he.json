@@ -51,6 +51,7 @@
   "error.other": "משהו השתבש: %1",
   "command.soloist": "נגן ללא ממשק: מצב, התקנה, עדכון",
   "status.soloistMissing": "Soloist לא מותקן. הקלידו /soloist setup כדי להתקין אותו.",
+  "status.soloistDownload": "בדף של Spotify שנפתח, הורד את %1 ואז הקלד /soloist update.",
   "status.soloistStopped": "Soloist מותקן אך לא פועל. הוא יופעל כשתנגנו משהו.",
   "status.soloistUnpaired": "Soloist %1 פועל אך לא מקושר: ב-Spotify בטלפון, בחרו את המכשיר שלו פעם אחת.",
   "status.soloistReady": {
@@ -67,7 +68,7 @@
   "error.soloist_down": "Soloist לא פועל. הקלידו /soloist כדי לבדוק.",
   "error.soloist_pair": "Soloist לא מקושר: ב-Spotify בטלפון, בחרו את המכשיר שלו פעם אחת.",
   "error.soloist_missing": "Soloist לא מותקן. הקלידו /soloist setup.",
-  "error.soloist_download": "לא ניתן להוריד את Soloist מ-Spotify.",
+  "error.soloist_archive": "ארכיון Soloist בתיקיית ההורדות לא עבד. הורד אותו שוב.",
   "error.soloist_arch": "ל-Spotify אין גרסת Soloist למחשב הזה.",
   "error.soloist_key": "Soloist לא קיבל את מפתח ה-API.",
   "command.cast": "ניגון במכשיר אחר",

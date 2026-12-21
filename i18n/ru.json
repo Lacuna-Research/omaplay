@@ -52,6 +52,7 @@
   "error.other": "Что-то пошло не так: %1",
   "command.soloist": "Плеер без интерфейса: состояние, установка, обновление",
   "status.soloistMissing": "Soloist не установлен. Введите /soloist setup, чтобы установить.",
+  "status.soloistDownload": "На открывшейся странице Spotify скачайте %1, затем введите /soloist update.",
   "status.soloistStopped": "Soloist установлен, но не запущен. Он запустится, когда вы что-нибудь включите.",
   "status.soloistUnpaired": "Soloist %1 запущен, но не сопряжен: в Spotify на телефоне один раз выберите его устройство.",
   "status.soloistReady": {
@@ -70,7 +71,7 @@
   "error.soloist_down": "Soloist не запущен. Введите /soloist, чтобы проверить.",
   "error.soloist_pair": "Soloist не сопряжен: в Spotify на телефоне один раз выберите его устройство.",
   "error.soloist_missing": "Soloist не установлен. Введите /soloist setup.",
-  "error.soloist_download": "Не удалось скачать Soloist из Spotify.",
+  "error.soloist_archive": "Архив Soloist в папке загрузок не сработал. Скачайте его снова.",
   "error.soloist_arch": "У Spotify нет сборки Soloist для этого компьютера.",
   "error.soloist_key": "Soloist не принял ключ API.",
   "command.cast": "Играть на другом устройстве",

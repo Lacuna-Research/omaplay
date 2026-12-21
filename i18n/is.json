@@ -50,6 +50,7 @@
   "error.other": "Eitthvað fór úrskeiðis: %1",
   "command.soloist": "Bakgrunnsspilari: staða, uppsetning, uppfærsla",
   "status.soloistMissing": "Soloist er ekki uppsett. Skrifaðu /soloist setup til að setja það upp.",
+  "status.soloistDownload": "Sæktu %1 á Spotify-síðunni sem opnaðist og skrifaðu síðan /soloist update.",
   "status.soloistStopped": "Soloist er uppsett en ekki í gangi. Það ræsist þegar þú spilar eitthvað.",
   "status.soloistUnpaired": "Soloist %1 er í gangi en ekki pöruð: veldu tækið þess einu sinni í Spotify í símanum þínum.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist er ekki í gangi. Skrifaðu /soloist til að athuga það.",
   "error.soloist_pair": "Soloist er ekki parað: veldu tækið þess einu sinni í Spotify í símanum þínum.",
   "error.soloist_missing": "Soloist er ekki uppsett. Skrifaðu /soloist setup.",
-  "error.soloist_download": "Gat ekki sótt Soloist frá Spotify.",
+  "error.soloist_archive": "Soloist-skjalasafnið í niðurhalsmöppunni virkaði ekki. Sæktu það aftur.",
   "error.soloist_arch": "Spotify á enga Soloist-útgáfu fyrir þessa tölvu.",
   "error.soloist_key": "Soloist tók ekki við API-lyklinum.",
   "command.cast": "Spila á öðru tæki",
