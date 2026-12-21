@@ -13,6 +13,12 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
   omaplay repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
   omaplay queue QUERY         add the best-matching song to the queue
+  omaplay library             Liked Songs, playlists, saved albums and
+                              followed artists, for /browse
+  omaplay open KIND ID        the songs of a playlist, album or Liked Songs
+                              (ID: the user's), or an artist's albums
+  omaplay start URI [SONG]    play a song, or an album, playlist, artist or
+                              Liked Songs, from SONG if given
   omaplay devices             the Spotify Connect devices to cast to
   omaplay cast DEVICE_ID      move playback to that device and play
   omaplay player CMD [ARG]    control whatever device is playing: play,
@@ -39,6 +45,7 @@ $XDG_DATA_HOME/omaplay/soloist/. Soloist keeps its own key and pairing in
 """
 
 import base64
+import concurrent.futures
 import contextlib
 import fcntl
 import hashlib
@@ -68,7 +75,18 @@ AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 REDIRECT_PORT = 8974
 REDIRECT_URI = f"http://127.0.0.1:{REDIRECT_PORT}/callback"
-SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private"
+SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-follow-read"
+# What /browse needs; sign-ins from before it lack the last two.
+LIBRARY_SCOPES = ("playlist-read-private", "user-library-read", "user-follow-read")
+# The most rows /browse loads for each library section, and inside one item.
+MAX_SECTION = 1000
+MAX_OPENED = 500
+# Pages of one list loading at once; Spotify answers 429 if pushed much harder.
+PAGE_WORKERS = 5
+ITEM_ID = r"[A-Za-z0-9]{1,64}"
+USER_ID = r"[A-Za-z0-9._-]{1,64}"
+TRACK_URI = rf"spotify:track:{ITEM_ID}"
+PLAYABLE_URI = rf"spotify:(track|album|playlist|artist):{ITEM_ID}|spotify:user:{USER_ID}:collection"
 # Spotify ends every sign-in six months after it was given; refreshing the
 # access token does not extend it.
 SIGN_IN_LIFETIME = 182 * 24 * 3600
@@ -205,6 +223,8 @@ def api_error(status, payload):
         reason = reason or str(payload.get("reason", ""))
     if status == 401:
         return Failure("login", message)
+    if status == 403 and "scope" in message.lower():
+        return Failure("rescope", message)
     if status == 403 and reason == "PREMIUM_REQUIRED":
         return Failure("premium", message)
     if status == 404 and reason == "NO_ACTIVE_DEVICE":
@@ -223,7 +243,7 @@ def pkce_pair():
     return verifier, challenge
 
 
-def save_token(payload, authorized_at, previous_refresh=""):
+def save_token(payload, authorized_at, previous_refresh="", previous_scope=""):
     if not isinstance(payload, dict) or not payload.get("access_token"):
         raise Failure("api", "token response had no access token")
     write_private_json(token_path(), {
@@ -232,6 +252,8 @@ def save_token(payload, authorized_at, previous_refresh=""):
         "refresh_token": payload.get("refresh_token") or previous_refresh,
         "expires_at": int(time.time()) + int(payload.get("expires_in", 3600)) - 60,
         "authorized_at": authorized_at,
+        # What the sign-in allows; a refresh may leave it out.
+        "scope": str(payload.get("scope") or previous_scope)[:500],
     })
 
 
@@ -358,7 +380,7 @@ def refreshed_token():
         raise Failure("login", "sign-in expired")
     if status != 200:
         raise Failure("api", f"token refresh failed: HTTP {status}")
-    save_token(payload, token.get("authorized_at", int(time.time())), token["refresh_token"])
+    save_token(payload, token.get("authorized_at", int(time.time())), token["refresh_token"], token.get("scope", ""))
     return payload["access_token"]
 
 
@@ -525,6 +547,37 @@ def unavailable(status):
     return status == 404
 
 
+def route(token, body, ctl_uri, exact=False):
+    """Plays body on the device /cast picked while it answers, then Soloist,
+    then the Spotify app or whatever Spotify plays on. ctl_uri is what
+    `soloist ctl play` takes for the same; with exact, body says more than
+    ctl_uri can (a song to start from), so Soloist gets body through its
+    Connect device when Spotify lists it."""
+    result = {}
+    chosen = chosen_device()
+    if chosen:
+        url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": chosen["id"]})
+        status, payload = request("PUT", url, body=body, token=token)
+        if status in (200, 202, 204):
+            return {"player": "cast", "device": chosen["name"]}
+        if not unavailable(status):
+            raise api_error(status, payload)
+        result["unavailable"] = chosen["name"]
+    if ensure_soloist():
+        listed = [d for d in devices(token) if isinstance(d, dict) and d.get("name") == soloist_name()] if exact else []
+        if listed and re.fullmatch(ITEM_ID, str(listed[0].get("id", ""))):
+            url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": listed[0]["id"]})
+            if request("PUT", url, body=body, token=token)[0] in (200, 202, 204):
+                return dict(result, player="soloist")
+        elif soloist_ctl("play", ctl_uri)[0] == 0:
+            return dict(result, player="soloist")
+    url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": device_id(token)})
+    status, payload = request("PUT", url, body=body, token=token)
+    if status not in (200, 202, 204):
+        raise api_error(status, payload)
+    return dict(result, player="app")
+
+
 def play(query, kind=""):
     query = " ".join(query.split())[:MAX_QUERY]
     if not query:
@@ -538,27 +591,135 @@ def play(query, kind=""):
         raise Failure("notfound", query)
     found_kind, item = match
     title, by = describe(found_kind, item)
-    result = {"ok": True, "type": found_kind, "title": title, "by": by}
     body = {"uris": [item["uri"]]} if found_kind == "track" else {"context_uri": item["uri"]}
-    # The device /cast picked, while it answers; then Soloist; then the Spotify
-    # app, or whatever Spotify is playing on.
-    chosen = chosen_device()
-    if chosen:
-        url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": chosen["id"]})
-        status, payload = request("PUT", url, body=body, token=token)
-        if status in (200, 202, 204):
-            return dict(result, player="cast", device=chosen["name"])
-        if not unavailable(status):
-            raise api_error(status, payload)
-        result["unavailable"] = chosen["name"]
-    if ensure_soloist() and soloist_ctl("play", item["uri"])[0] == 0:
-        return dict(result, player="soloist")
-    target = device_id(token)
-    url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": target})
-    status, payload = request("PUT", url, body=body, token=token)
-    if status not in (200, 202, 204):
+    return dict({"ok": True, "type": found_kind, "title": title, "by": by}, **route(token, body, item["uri"]))
+
+
+def start(uri, offset=""):
+    """Plays a library item: a song, or an album, playlist, artist or Liked
+    Songs, from the song offset names if given."""
+    if not re.fullmatch(PLAYABLE_URI, uri or "") or (offset and not re.fullmatch(TRACK_URI, offset)):
+        raise Failure("usage", "start takes a Spotify URI and optionally a song URI")
+    token = access_token()
+    if uri.startswith("spotify:track:"):
+        return dict({"ok": True}, **route(token, {"uris": [uri]}, uri))
+    body = {"context_uri": uri}
+    if offset:
+        body["offset"] = {"uri": offset}
+    collection = uri.endswith(":collection")
+    return dict({"ok": True}, **route(token, body, offset or uri, exact=bool(offset) or collection))
+
+
+# ---- library ----------------------------------------------------------------
+
+def library_token():
+    token = access_token()
+    granted = str((read_json(token_path()) or {}).get("scope", "")).split()
+    if not all(scope in granted for scope in LIBRARY_SCOPES):
+        raise Failure("rescope", "this sign-in predates library access")
+    return token
+
+
+def get_page(token, url, key=None, refused=None):
+    """One page of a paged list. key: the field the page sits in. refused: the
+    Failure code for a list Spotify won't show (403 or 404)."""
+    status, payload = request("GET", url, token=token)
+    if refused and status in (403, 404) and api_error(status, payload).code == "api":
+        raise Failure(refused, f"HTTP {status}")
+    if status != 200:
         raise api_error(status, payload)
-    return dict(result, player="app")
+    found = (payload or {}).get(key) if key else payload
+    return found if isinstance(found, dict) else {}
+
+
+def page_items(found):
+    return [i for i in found.get("items") or [] if isinstance(i, dict)]
+
+
+def pages(token, url, limit, size, refused=None, ahead=1):
+    """Up to limit items of a list paged by offset. The first ahead pages load
+    at once, without waiting for the total (pages past the end come back
+    empty); the first page's total then says which others to load, all at once."""
+    def get(offset):
+        return get_page(token, f"{url}&limit={size}&offset={offset}", refused=refused)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=PAGE_WORKERS) as pool:
+        found = list(pool.map(get, range(0, min(ahead * size, limit), size)))
+        total = found[0].get("total")
+        total = min(total, limit) if isinstance(total, int) else 0
+        found += pool.map(get, range(ahead * size, total, size))
+    items = []
+    for one in found:
+        items += page_items(one)
+    return items[:limit]
+
+
+def cursor_pages(token, url, limit, key):
+    """Up to limit items of a list paged by "next" links, which Spotify gives
+    followed artists instead of a total; followed only on Spotify's API."""
+    items = []
+    while url and len(items) < limit:
+        found = get_page(token, url, key)
+        items += page_items(found)
+        url = found.get("next")
+        if not (isinstance(url, str) and url.startswith(API + "/")):
+            url = None
+    return items[:limit]
+
+
+def entry(kind, item):
+    """One /browse row, or None for something Spotify can't play (a local file)."""
+    if not isinstance(item, dict):
+        return None
+    uri = str(item.get("uri", ""))
+    item_id = str(item.get("id") or "")
+    if not re.fullmatch(PLAYABLE_URI, uri) or not re.fullmatch(ITEM_ID, item_id):
+        return None
+    name, by = describe(kind, item)
+    return {"kind": kind, "id": item_id, "name": name, "by": by, "uri": uri}
+
+
+def entries(kind, items):
+    return [e for e in (entry(kind, i) for i in items) if e]
+
+
+def library():
+    """Liked Songs, then playlists, saved albums and followed artists."""
+    token = library_token()
+    # The four lists load side by side; saved albums are the slowest, since
+    # Spotify sends each with its whole track list.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        me = pool.submit(get_page, token, API + "/me")
+        playlists = pool.submit(pages, token, API + "/me/playlists?", MAX_SECTION, 50, ahead=2)
+        albums = pool.submit(pages, token, API + "/me/albums?", MAX_SECTION, 50, ahead=PAGE_WORKERS)
+        artists = pool.submit(cursor_pages, token, API + "/me/following?type=artist&limit=50", MAX_SECTION, "artists")
+    user = str(me.result().get("id", ""))
+    items = []
+    if re.fullmatch(USER_ID, user):
+        items.append({"kind": "liked", "id": user, "name": "", "by": "", "uri": f"spotify:user:{user}:collection"})
+    items += entries("playlist", playlists.result())
+    items += entries("album", [i.get("album") for i in albums.result()])
+    items += entries("artist", artists.result())
+    return {"ok": True, "items": items}
+
+
+def open_item(kind, item_id):
+    """What /browse shows inside an item: the songs of a playlist, album or
+    Liked Songs (item_id is then the user's ID), or an artist's albums."""
+    if kind not in ("playlist", "album", "artist", "liked") or not re.fullmatch(USER_ID if kind == "liked" else ITEM_ID, item_id or ""):
+        raise Failure("usage", "open takes playlist, album, artist or liked, and an ID")
+    token = library_token()
+    if kind == "playlist":
+        rows = pages(token, API + f"/playlists/{item_id}/items?", MAX_OPENED, 100, refused="closed")
+        items = entries("track", [r.get("item") or r.get("track") for r in rows])
+    elif kind == "album":
+        items = entries("track", pages(token, API + f"/albums/{item_id}/tracks?", MAX_OPENED, 50))
+    elif kind == "liked":
+        items = entries("track", [r.get("track") for r in pages(token, API + "/me/tracks?", MAX_OPENED, 50)])
+    else:
+        items = entries("album", pages(token, API + f"/artists/{item_id}/albums?include_groups=album,single", MAX_SECTION, 50))
+    context = f"spotify:user:{item_id}:collection" if kind == "liked" else f"spotify:{kind}:{item_id}"
+    return {"ok": True, "context": context, "items": items}
 
 
 def queue(query):
@@ -1086,6 +1247,12 @@ def run(argv):
         return play(" ".join(args), kind)
     if command == "queue":
         return queue(" ".join(args))
+    if command == "library" and not args:
+        return library()
+    if command == "open" and len(args) == 2:
+        return open_item(*args)
+    if command == "start" and len(args) in (1, 2):
+        return start(*args)
     if command == "repeat" and len(args) <= 1:
         return repeat(args[0] if args else "")
     if command == "devices" and not args:

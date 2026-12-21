@@ -77,11 +77,17 @@
   "cast.playing": "Atskaņo",
   "cast.unnamed": "Uztvērējs bez nosaukuma (%1)",
   "cast.none": "Spotify neredz nevienu ierīci. Atver Spotify ierīcē vai pamodini to un mēģini vēlreiz.",
+  "browse.placeholder": "Jūsu bibliotēka",
+  "browse.liked": "Patīkamās dziesmas",
+  "browse.empty": "Šeit nekā nav.",
   "status.castUnavailable": "%1 neatbildēja, tāpēc atskaņo šeit. Ierīce paliek izvēlēta.",
   "error.api": "Spotify atteica: %1",
   "error.state": "Nevar nolasīt Omaplay saglabāto pierakstīšanos vai iestatījumus: %1",
   "error.internal": "Omaplay radās kļūda: %1",
   "status.makeApp": "Pārlūkā izveido lietotni. Pievieno redirect URI http://127.0.0.1:8974/callback, atzīmē Web API, tad raksti /login un lietotnes client ID.",
   "command.queue": "Pievienot dziesmu kā nākamo",
-  "status.queued": "Rindā: %1"
+  "command.browse": "Pārlūkot bibliotēku",
+  "status.queued": "Rindā: %1",
+  "error.rescope": "Omaplay vajag vēl vienu atļauju, lai lasītu jūsu bibliotēku: ievadiet /login.",
+  "error.closed": "Spotify neļauj lietotnēm atvērt šo atskaņošanas sarakstu. Shift+Enter to atskaņo."
 }

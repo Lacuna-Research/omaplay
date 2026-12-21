@@ -71,11 +71,17 @@
   "cast.playing": "Sedang dimainkan",
   "cast.unnamed": "Penerima tanpa nama (%1)",
   "cast.none": "Spotify tidak nampak sebarang peranti. Buka Spotify pada peranti itu, atau hidupkannya, dan cuba lagi.",
+  "browse.placeholder": "Pustaka anda",
+  "browse.liked": "Lagu Disukai",
+  "browse.empty": "Tiada apa-apa di sini.",
   "status.castUnavailable": "%1 tidak menjawab, jadi dimainkan di sini. Peranti kekal dipilih.",
   "error.api": "Spotify menolak: %1",
   "error.state": "Tidak dapat membaca log masuk atau tetapan Omaplay yang disimpan: %1",
   "error.internal": "Omaplay menemui pepijat: %1",
   "status.makeApp": "Dalam pelayar, cipta satu apl. Tambah redirect URI http://127.0.0.1:8974/callback, tandakan Web API, kemudian taip /login dan client ID apl itu.",
   "command.queue": "Tambah lagu untuk dimainkan seterusnya",
-  "status.queued": "Dalam giliran: %1"
+  "command.browse": "Layari pustaka anda",
+  "status.queued": "Dalam giliran: %1",
+  "error.rescope": "Omaplay memerlukan satu lagi kebenaran untuk membaca pustaka anda: taip /login.",
+  "error.closed": "Spotify tidak membenarkan apl membuka senarai main ini. Shift+Enter memainkannya."
 }

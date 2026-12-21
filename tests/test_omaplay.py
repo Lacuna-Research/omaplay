@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -568,6 +569,159 @@ class Cast(TempState):
         self.assertEqual(caught.exception.code, "api")
 
 
+LIBRARY_SCOPE = "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-follow-read"
+
+
+def page(items, next_url=None, total=None):
+    return {"items": items, "next": next_url, "total": len(items) if total is None else total}
+
+
+def lib_track(name, uri, artist="Alice In Chains"):
+    return {"name": name, "uri": uri, "id": uri.rsplit(":", 1)[-1], "artists": [{"name": artist}]}
+
+
+class Library(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600, scope=LIBRARY_SCOPE)
+        self.api = {
+            "/me": (200, {"id": "cody.b"}),
+            "/me/playlists": (200, page([
+                {"name": "Road Trip", "id": "pl1", "uri": "spotify:playlist:pl1", "owner": {"display_name": "cody"}},
+                {"name": "Broken", "id": "", "uri": "spotify:playlist:"},
+            ], omaplay.API + "/me/playlists?limit=50&offset=50", total=51)),
+            "/me/playlists@50": (200, page([{"name": "Gym", "id": "pl2", "uri": "spotify:playlist:pl2", "owner": {"display_name": "cody"}}], total=51)),
+            "/me/albums": (200, page([{"album": {"name": "Unplugged", "id": "al1", "uri": "spotify:album:al1", "artists": [{"name": "Alice In Chains"}]}}])),
+            "/me/following": (200, {"artists": page([{"name": "Alice In Chains", "id": "ar1", "uri": "spotify:artist:ar1"}],
+                                                   "https://example.invalid/steal")}),
+            "/playlists/pl1/items": (200, page([
+                {"item": lib_track("Nutshell", "spotify:track:t1")},
+                {"track": lib_track("Brother", "spotify:track:t2")},
+                {"item": {"name": "my demo", "uri": "spotify:local:x:y:z:1"}},
+                {"item": None},
+            ])),
+            "/albums/al1/tracks": (200, page([lib_track("Nutshell", "spotify:track:t1")])),
+            "/artists/ar1/albums": (200, page([{"name": "Dirt", "id": "al2", "uri": "spotify:album:al2", "artists": [{"name": "Alice In Chains"}]}])),
+            "/me/tracks": (200, page([{"track": lib_track("Would?", "spotify:track:t3")}])),
+        }
+        self.fake(self.answer)
+
+    def answer(self, method, url, form, body):
+        if method != "GET":
+            return 204, None
+        path, _, query = url.replace(omaplay.API, "").partition("?")
+        offset = omaplay.urllib.parse.parse_qs(query).get("offset", ["0"])[0]
+        key = path if offset == "0" else f"{path}@{offset}"
+        if key in self.api:
+            return self.api[key]
+        if f"{path}?{query}" in self.api:
+            return self.api[f"{path}?{query}"]
+        if path in self.api:
+            # Spotify answers a page past the end with no items.
+            return 200, page([], total=0)
+        return 404, {"error": {"status": 404, "message": "nope"}}
+
+    def test_library_lists_liked_songs_then_playlists_albums_and_artists(self):
+        items = omaplay.library()["items"]
+        self.assertEqual([(i["kind"], i["name"]) for i in items], [
+            ("liked", ""), ("playlist", "Road Trip"), ("playlist", "Gym"),
+            ("album", "Unplugged"), ("artist", "Alice In Chains")])
+        self.assertEqual(items[0], {"kind": "liked", "id": "cody.b", "name": "", "by": "", "uri": "spotify:user:cody.b:collection"})
+        self.assertEqual(items[3]["by"], "Alice In Chains")
+
+    def test_pages_after_the_first_load_at_the_same_time(self):
+        # Pages 2 and 3 answer only once both are asked for, so loading them
+        # one after the other fails.
+        both = threading.Barrier(2, timeout=2)
+        def album_page(n):
+            def answer():
+                both.wait()
+                return 200, page([{"album": {"name": f"Album {n}", "id": f"al{n}", "uri": f"spotify:album:al{n}"}}], total=101)
+            return answer
+        self.api["/me/albums"] = (200, page([{"album": {"name": "Album 0", "id": "al0", "uri": "spotify:album:al0"}}], total=101))
+        self.api["/me/albums@50"] = album_page(1)
+        self.api["/me/albums@100"] = album_page(2)
+        answer = self.answer
+
+        def held(*args):
+            result = answer(*args)
+            return result() if callable(result) else result
+        self.fake(held)
+        names = [i["name"] for i in omaplay.library()["items"] if i["kind"] == "album"]
+        self.assertEqual(names, ["Album 0", "Album 1", "Album 2"])
+
+    def test_next_pages_are_followed_only_on_spotifys_api(self):
+        omaplay.library()
+        self.assertNotIn("example.invalid", " ".join(url for _, url, _, _ in self.calls))
+
+    def test_a_sign_in_without_library_access_asks_to_sign_in_again(self):
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
+        self.calls.clear()
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.library()
+        self.assertEqual(caught.exception.code, "rescope")
+        self.assertEqual(self.calls, [])
+
+    def test_spotify_refusing_for_scope_asks_to_sign_in_again(self):
+        self.api["/me/albums"] = (403, {"error": {"status": 403, "message": "Insufficient client scope"}})
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.library()
+        self.assertEqual(caught.exception.code, "rescope")
+
+    def test_opening_a_playlist_lists_its_playable_songs(self):
+        opened = omaplay.open_item("playlist", "pl1")
+        self.assertEqual(opened["context"], "spotify:playlist:pl1")
+        self.assertEqual([(i["kind"], i["name"], i["uri"]) for i in opened["items"]],
+                         [("track", "Nutshell", "spotify:track:t1"), ("track", "Brother", "spotify:track:t2")])
+
+    def test_opening_albums_artists_and_liked_songs(self):
+        self.assertEqual(omaplay.open_item("album", "al1")["context"], "spotify:album:al1")
+        artist = omaplay.open_item("artist", "ar1")
+        self.assertEqual((artist["context"], artist["items"][0]["kind"], artist["items"][0]["name"]), ("spotify:artist:ar1", "album", "Dirt"))
+        liked = omaplay.open_item("liked", "cody.b")
+        self.assertEqual((liked["context"], liked["items"][0]["name"]), ("spotify:user:cody.b:collection", "Would?"))
+
+    def test_a_playlist_spotify_wont_open_says_so(self):
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.open_item("playlist", "editorial1")
+        self.assertEqual(caught.exception.code, "closed")
+
+    def test_open_and_start_refuse_malformed_input_without_a_request(self):
+        self.calls.clear()
+        for args in (("song", "pl1"), ("playlist", "pl1&x=y"), ("liked", "a/b")):
+            with self.subTest(args=args), self.assertRaises(omaplay.Failure):
+                omaplay.open_item(*args)
+        for args in (("spotify:playlist:pl1?x",), ("spotify:album:al1", "spotify:album:al2"), ("https://evil.invalid/",)):
+            with self.subTest(args=args), self.assertRaises(omaplay.Failure):
+                omaplay.start(*args)
+        self.assertEqual(self.calls, [])
+
+    def test_start_plays_a_context_from_the_chosen_song(self):
+        omaplay.write_private_json(omaplay.cast_path(), {"id": "bbb2", "name": "Living Room"})
+        result = omaplay.start("spotify:playlist:pl1", "spotify:track:t2")
+        self.assertEqual((result["player"], result["device"]), ("cast", "Living Room"))
+        self.assertEqual(self.calls[-1][3], {"context_uri": "spotify:playlist:pl1", "offset": {"uri": "spotify:track:t2"}})
+
+    def test_start_from_a_song_on_soloist_goes_through_its_connect_device(self):
+        self.install_fake_soloist()
+        self.api["/me/player/devices"] = (200, {"devices": [{"id": "solo9", "name": omaplay.soloist_name(), "type": "Speaker"}]})
+        result = omaplay.start("spotify:album:al1", "spotify:track:t1")
+        self.assertEqual(result["player"], "soloist")
+        self.assertEqual(self.calls[-1][:2], ("PUT", omaplay.API + "/me/player/play?device_id=solo9"))
+        self.assertNotIn(["play", "spotify:album:al1"], self.ctl_calls())
+
+    def test_start_without_a_song_plays_the_whole_context_on_soloist(self):
+        self.install_fake_soloist()
+        self.assertEqual(omaplay.start("spotify:album:al1")["player"], "soloist")
+        self.assertEqual(self.ctl_calls()[-1], ["play", "spotify:album:al1"])
+
+    def test_the_token_keeps_its_scope_through_a_refresh(self):
+        self.write_token(access_token="old", expires_at=0, scope=LIBRARY_SCOPE)
+        self.fake(lambda m, url, f, b: (200, {"access_token": "new", "expires_in": 3600}))
+        omaplay.access_token()
+        self.assertEqual(omaplay.read_json(omaplay.token_path())["scope"], LIBRARY_SCOPE)
+
+
 class RemotePlayer(TempState):
     def setUp(self):
         super().setUp()
@@ -671,7 +825,6 @@ class Hardening(TempState):
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
 
     def test_two_runs_at_once_refresh_the_sign_in_once(self):
-        import threading
         self.write_token()
         refreshes = []
         started = threading.Event()

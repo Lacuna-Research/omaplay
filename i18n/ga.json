@@ -83,11 +83,17 @@
   "cast.playing": "Ag seinm",
   "cast.unnamed": "Glacadóir gan ainm (%1)",
   "cast.none": "Ní fheiceann Spotify aon ghléas. Oscail Spotify ar an ngléas, nó músclaigh é, agus bain triail eile as.",
+  "browse.placeholder": "Do leabharlann",
+  "browse.liked": "Amhráin Mhaite Leat",
+  "browse.empty": "Níl aon rud anseo.",
   "status.castUnavailable": "Níor fhreagair %1, mar sin seinntear anseo é. Fanann sé mar do ghléas roghnaithe.",
   "error.api": "Dhiúltaigh Spotify: %1",
   "error.state": "Ní féidir síniú isteach nó socruithe sábháilte Omaplay a léamh: %1",
   "error.internal": "Bhuail Omaplay le fabht: %1",
   "status.makeApp": "Sa bhrabhsálaí, cruthaigh aip. Cuir an redirect URI http://127.0.0.1:8974/callback leis, tic Web API, ansin clóscríobh /login agus client ID na haipe.",
   "command.queue": "Cuir amhrán leis le seinm ina dhiaidh seo",
-  "status.queued": "Curtha sa scuaine: %1"
+  "command.browse": "Brabhsáil do leabharlann",
+  "status.queued": "Curtha sa scuaine: %1",
+  "error.rescope": "Tá cead amháin eile ag teastáil ó Omaplay chun do leabharlann a léamh: clóscríobh /login.",
+  "error.closed": "Ní ligeann Spotify d’aipeanna an seinmliosta seo a oscailt. Seinneann Shift+Enter é."
 }

@@ -74,11 +74,17 @@
   "cast.playing": "Inacheza",
   "cast.unnamed": "Kipokezi kisicho na jina (%1)",
   "cast.none": "Spotify haioni vifaa vyovyote. Fungua Spotify kwenye kifaa, au kiamshe, kisha jaribu tena.",
+  "browse.placeholder": "Maktaba yako",
+  "browse.liked": "Nyimbo Ulizopenda",
+  "browse.empty": "Hakuna kitu hapa.",
   "status.castUnavailable": "%1 haikujibu, kwa hivyo inacheza hapa. Kifaa kinabaki kimechaguliwa.",
   "error.api": "Spotify imekataa: %1",
   "error.state": "Imeshindwa kusoma kuingia au mipangilio iliyohifadhiwa ya Omaplay: %1",
   "error.internal": "Omaplay imekumbwa na hitilafu: %1",
   "status.makeApp": "Kwenye kivinjari, tengeneza programu. Ongeza redirect URI http://127.0.0.1:8974/callback, weka tiki kwenye Web API, kisha andika /login na client ID ya programu.",
   "command.queue": "Ongeza wimbo wa kucheza ufuatao",
-  "status.queued": "Imewekwa kwenye foleni: %1"
+  "command.browse": "Vinjari maktaba yako",
+  "status.queued": "Imewekwa kwenye foleni: %1",
+  "error.rescope": "Omaplay inahitaji ruhusa moja zaidi ili kusoma maktaba yako: andika /login.",
+  "error.closed": "Spotify haziruhusu programu kufungua orodha hii ya kucheza. Shift+Enter huicheza."
 }

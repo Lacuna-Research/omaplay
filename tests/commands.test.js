@@ -163,3 +163,28 @@ test("recall walks back with Up and forward with Down to an empty line", () => {
   assert.deepEqual(C.recall(h, -1, 1), { index: -1, text: "" })
   assert.deepEqual(C.recall([], -1, -1), { index: -1, text: "" })
 })
+
+test("/browse opens the library, optionally filtered", () => {
+  assert.deepEqual(C.parse("/browse"), { kind: "browse", filter: "" })
+  assert.deepEqual(C.parse("/library alice"), { kind: "browse", filter: "alice" })
+  assert.deepEqual(C.parse("/lib"), { kind: "browse", filter: "" })
+})
+
+test("filterItems needs every word in the name or the artist, case ignored", () => {
+  const items = [
+    { name: "Unplugged", by: "Alice In Chains" },
+    { name: "Dirt", by: "Alice In Chains" },
+    { name: "Road Trip", by: "cody" }
+  ]
+  assert.equal(C.filterItems(items, "").length, 3)
+  assert.deepEqual(C.filterItems(items, "alice unplug").map(i => i.name), ["Unplugged"])
+  assert.deepEqual(C.filterItems(items, "  CHAINS ").map(i => i.name), ["Unplugged", "Dirt"])
+  assert.deepEqual(C.filterItems(items, "dirt road"), [])
+})
+
+test("windowStart keeps the selected row inside a window of rows", () => {
+  assert.equal(C.windowStart(5, 3, 10), 0)
+  assert.equal(C.windowStart(100, 0, 10), 0)
+  assert.equal(C.windowStart(100, 50, 10), 45)
+  assert.equal(C.windowStart(100, 99, 10), 90)
+})

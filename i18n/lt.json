@@ -77,11 +77,17 @@
   "cast.playing": "Groja",
   "cast.unnamed": "Receiveris be pavadinimo (%1)",
   "cast.none": "Spotify nemato jokių įrenginių. Atidarykite Spotify įrenginyje arba jį pažadinkite ir bandykite dar kartą.",
+  "browse.placeholder": "Jūsų biblioteka",
+  "browse.liked": "Patikusios dainos",
+  "browse.empty": "Čia nieko nėra.",
   "status.castUnavailable": "%1 neatsakė, todėl groja čia. Įrenginys lieka pasirinktas.",
   "error.api": "Spotify atsisakė: %1",
   "error.state": "Nepavyksta nuskaityti Omaplay išsaugoto prisijungimo ar nustatymų: %1",
   "error.internal": "Omaplay susidūrė su klaida: %1",
   "status.makeApp": "Naršyklėje sukurkite programą. Pridėkite nukreipimo URI http://127.0.0.1:8974/callback, pažymėkite Web API, tada įveskite /login ir programos kliento ID.",
   "command.queue": "Pridėti dainą, kuri grotų kita",
-  "status.queued": "Įtraukta į eilę: %1"
+  "command.browse": "Naršyti biblioteką",
+  "status.queued": "Įtraukta į eilę: %1",
+  "error.rescope": "Omaplay reikia dar vieno leidimo jūsų bibliotekai skaityti: įveskite /login.",
+  "error.closed": "Spotify neleidžia programoms atverti šio grojaraščio. Shift+Enter jį paleidžia."
 }

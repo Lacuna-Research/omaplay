@@ -74,11 +74,17 @@
   "cast.playing": "چل رہا ہے",
   "cast.unnamed": "بے نام ریسیور (%1)",
   "cast.none": "Spotify کو کوئی ڈیوائس نظر نہیں آتی۔ ڈیوائس پر Spotify کھولیں، یا اسے جگائیں، پھر دوبارہ کوشش کریں۔",
+  "browse.placeholder": "آپ کی لائبریری",
+  "browse.liked": "پسندیدہ گانے",
+  "browse.empty": "یہاں کچھ نہیں ہے۔",
   "status.castUnavailable": "%1 نے جواب نہیں دیا، اس لیے یہاں چل رہا ہے۔ ڈیوائس منتخب ہی رہے گی۔",
   "error.api": "Spotify نے انکار کر دیا: %1",
   "error.state": "Omaplay کا محفوظ کردہ سائن اِن یا سیٹنگز پڑھی نہیں جا سکیں: %1",
   "error.internal": "Omaplay میں بگ آ گیا: %1",
   "status.makeApp": "براؤزر میں ایک ایپ بنائیں۔ redirect URI http://127.0.0.1:8974/callback شامل کریں، Web API پر نشان لگائیں، پھر /login اور ایپ کی کلائنٹ ID لکھیں۔",
   "command.queue": "اگلا چلانے کے لیے گانا شامل کریں",
-  "status.queued": "قطار میں شامل: %1"
+  "command.browse": "اپنی لائبریری براؤز کریں",
+  "status.queued": "قطار میں شامل: %1",
+  "error.rescope": "آپ کی لائبریری پڑھنے کے لیے Omaplay کو ایک اور اجازت چاہیے: /login ٹائپ کریں۔",
+  "error.closed": "Spotify ایپس کو یہ پلے لسٹ کھولنے نہیں دیتا۔ Shift+Enter اسے چلاتا ہے۔"
 }

@@ -74,11 +74,17 @@
   "cast.playing": "Tumutugtog",
   "cast.unnamed": "Receiver na walang pangalan (%1)",
   "cast.none": "Walang nakikitang device ang Spotify. Buksan ang Spotify sa device, o gisingin ito, at subukan ulit.",
+  "browse.placeholder": "Ang library mo",
+  "browse.liked": "Mga Nagustuhang Kanta",
+  "browse.empty": "Walang laman dito.",
   "status.castUnavailable": "Hindi sumagot ang %1, kaya dito ito tumutugtog. Mananatili itong napiling device.",
   "error.api": "Tumanggi ang Spotify: %1",
   "error.state": "Hindi mabasa ang naka-save na sign-in o mga setting ng Omaplay: %1",
   "error.internal": "May bug na tumama sa Omaplay: %1",
   "status.makeApp": "Sa browser, gumawa ng app. Idagdag ang redirect URI na http://127.0.0.1:8974/callback, lagyan ng tsek ang Web API, tapos i-type ang /login at ang client ID ng app.",
   "command.queue": "Magdagdag ng kantang susunod na tutugtog",
-  "status.queued": "Idinagdag sa pila: %1"
+  "command.browse": "I-browse ang library mo",
+  "status.queued": "Idinagdag sa pila: %1",
+  "error.rescope": "Kailangan ng Omaplay ng isa pang pahintulot para mabasa ang library mo: i-type ang /login.",
+  "error.closed": "Hindi pinapayagan ng Spotify ang mga app na buksan ang playlist na ito. Pinapatugtog ito ng Shift+Enter."
 }

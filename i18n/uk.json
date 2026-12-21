@@ -80,11 +80,17 @@
   "cast.playing": "Грає",
   "cast.unnamed": "Приймач без назви (%1)",
   "cast.none": "Spotify не бачить жодних пристроїв. Відкрийте Spotify на пристрої або розбудіть його й спробуйте знову.",
+  "browse.placeholder": "Ваша медіатека",
+  "browse.liked": "Улюблені треки",
+  "browse.empty": "Тут нічого немає.",
   "status.castUnavailable": "%1 не відповів, тому відтворення тут. Пристрій лишається вибраним.",
   "error.api": "Spotify відмовив: %1",
   "error.state": "Не вдається прочитати збережений вхід або налаштування Omaplay: %1",
   "error.internal": "В Omaplay сталася помилка: %1",
   "status.makeApp": "У браузері створіть застосунок. Додайте redirect URI http://127.0.0.1:8974/callback, позначте Web API, потім введіть /login і client ID застосунку.",
   "command.queue": "Додати пісню, щоб відтворити наступною",
-  "status.queued": "Додано в чергу: %1"
+  "command.browse": "Переглянути медіатеку",
+  "status.queued": "Додано в чергу: %1",
+  "error.rescope": "Omaplay потрібен ще один дозвіл, щоб читати вашу медіатеку: введіть /login.",
+  "error.closed": "Spotify не дозволяє застосункам відкривати цей плейлист. Shift+Enter відтворює його."
 }

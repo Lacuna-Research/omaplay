@@ -77,11 +77,17 @@
   "cast.playing": "מתנגן",
   "cast.unnamed": "מקלט ללא שם (%1)",
   "cast.none": "Spotify לא רואה מכשירים. פתחו את Spotify במכשיר, או העירו אותו, ונסו שוב.",
+  "browse.placeholder": "הספרייה שלך",
+  "browse.liked": "שירים שאהבת",
+  "browse.empty": "אין כאן כלום.",
   "status.castUnavailable": "%1 לא ענה, ולכן הניגון כאן. המכשיר נשאר נבחר.",
   "error.api": "Spotify סירב: %1",
   "error.state": "אין אפשרות לקרוא את ההתחברות או ההגדרות ששמר Omaplay: %1",
   "error.internal": "ב-Omaplay אירעה שגיאה: %1",
   "status.makeApp": "בדפדפן, צרו אפליקציה. הוסיפו את ה-redirect URI‏ http://127.0.0.1:8974/callback, סמנו Web API, ואז הקלידו /login ואת ה-client ID של האפליקציה.",
   "command.queue": "הוספת שיר להשמעה הבאה",
-  "status.queued": "נוסף לתור: %1"
+  "command.browse": "עיון בספרייה שלך",
+  "status.queued": "נוסף לתור: %1",
+  "error.rescope": "Omaplay צריך הרשאה נוספת כדי לקרוא את הספרייה שלך: הקלד /login.",
+  "error.closed": "Spotify לא מאפשר לאפליקציות לפתוח את הפלייליסט הזה. Shift+Enter מנגן אותו."
 }

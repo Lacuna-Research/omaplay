@@ -71,11 +71,17 @@
   "cast.playing": "Đang phát",
   "cast.unnamed": "Thiết bị nhận không tên (%1)",
   "cast.none": "Spotify không thấy thiết bị nào. Hãy mở Spotify trên thiết bị, hoặc đánh thức nó, rồi thử lại.",
+  "browse.placeholder": "Thư viện của bạn",
+  "browse.liked": "Bài hát đã thích",
+  "browse.empty": "Không có gì ở đây.",
   "status.castUnavailable": "%1 không phản hồi nên nhạc phát tại đây. Thiết bị vẫn được chọn.",
   "error.api": "Spotify từ chối: %1",
   "error.state": "Không đọc được thông tin đăng nhập hoặc cài đặt đã lưu của Omaplay: %1",
   "error.internal": "Omaplay gặp lỗi: %1",
   "status.makeApp": "Trong trình duyệt, hãy tạo một ứng dụng. Thêm redirect URI http://127.0.0.1:8974/callback, chọn Web API, rồi gõ /login và client ID của ứng dụng.",
   "command.queue": "Thêm một bài hát để phát tiếp theo",
-  "status.queued": "Đã xếp hàng: %1"
+  "command.browse": "Duyệt thư viện của bạn",
+  "status.queued": "Đã xếp hàng: %1",
+  "error.rescope": "Omaplay cần thêm một quyền để đọc thư viện của bạn: gõ /login.",
+  "error.closed": "Spotify không cho ứng dụng mở danh sách phát này. Shift+Enter sẽ phát nó."
 }

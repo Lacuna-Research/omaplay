@@ -71,11 +71,17 @@
   "cast.playing": "재생 중",
   "cast.unnamed": "이름 없는 수신기 (%1)",
   "cast.none": "Spotify에서 기기를 찾지 못했습니다. 기기에서 Spotify를 열거나 기기를 깨운 뒤 다시 시도하세요.",
+  "browse.placeholder": "내 라이브러리",
+  "browse.liked": "좋아요 표시한 곡",
+  "browse.empty": "여기에는 아무것도 없습니다.",
   "status.castUnavailable": "%1 기기가 응답하지 않아 여기서 재생합니다. 기기 선택은 그대로 유지됩니다.",
   "error.api": "Spotify가 거부했습니다: %1",
   "error.state": "Omaplay에 저장된 로그인 또는 설정을 읽을 수 없습니다: %1",
   "error.internal": "Omaplay에 버그가 발생했습니다: %1",
   "status.makeApp": "브라우저에서 앱을 만드세요. 리디렉션 URI http://127.0.0.1:8974/callback을 추가하고 Web API를 선택한 뒤, /login과 앱의 클라이언트 ID를 입력하세요.",
   "command.queue": "다음에 재생할 곡 추가",
-  "status.queued": "대기열에 추가됨: %1"
+  "command.browse": "라이브러리 둘러보기",
+  "status.queued": "대기열에 추가됨: %1",
+  "error.rescope": "Omaplay가 라이브러리를 읽으려면 권한이 하나 더 필요합니다. /login을 입력하세요.",
+  "error.closed": "Spotify는 앱에서 이 플레이리스트를 여는 것을 허용하지 않습니다. Shift+Enter로 재생합니다."
 }

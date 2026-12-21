@@ -74,11 +74,17 @@
   "cast.playing": "در حال پخش",
   "cast.unnamed": "گیرنده بی‌نام (%1)",
   "cast.none": "Spotify هیچ دستگاهی نمی‌بیند. Spotify را روی دستگاه باز کنید یا آن را بیدار کنید و دوباره تلاش کنید.",
+  "browse.placeholder": "کتابخانه شما",
+  "browse.liked": "آهنگ‌های پسندیده",
+  "browse.empty": "اینجا چیزی نیست.",
   "status.castUnavailable": "%1 پاسخ نداد، پس اینجا پخش می‌شود. دستگاه همچنان انتخاب‌شده می‌ماند.",
   "error.api": "Spotify رد کرد: %1",
   "error.state": "خواندن ورود یا تنظیمات ذخیره‌شده Omaplay ممکن نیست: %1",
   "error.internal": "Omaplay به یک خطا برخورد: %1",
   "status.makeApp": "در مرورگر یک برنامه بسازید. نشانی بازگشت http://127.0.0.1:8974/callback را اضافه کنید، Web API را تیک بزنید، سپس /login و شناسه کلاینت برنامه را بنویسید.",
   "command.queue": "افزودن آهنگ برای پخش بعدی",
-  "status.queued": "به صف افزوده شد: %1"
+  "command.browse": "مرور کتابخانه‌تان",
+  "status.queued": "به صف افزوده شد: %1",
+  "error.rescope": "Omaplay برای خواندن کتابخانه‌تان به یک مجوز دیگر نیاز دارد: /login را بنویسید.",
+  "error.closed": "Spotify اجازه نمی‌دهد برنامه‌ها این فهرست پخش را باز کنند. Shift+Enter آن را پخش می‌کند."
 }

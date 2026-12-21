@@ -74,11 +74,17 @@
   "cast.playing": "Playing",
   "cast.unnamed": "Unnamed receiver (%1)",
   "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again.",
+  "browse.placeholder": "Your library",
+  "browse.liked": "Liked Songs",
+  "browse.empty": "Nothing here.",
   "status.castUnavailable": "%1 didn't answer, so this plays here. It stays your cast device.",
   "error.api": "Spotify refused: %1",
   "error.state": "Can't read Omaplay's saved sign-in or settings: %1",
   "error.internal": "Omaplay hit a bug: %1",
   "status.makeApp": "In the browser, create an app. Add the redirect URI http://127.0.0.1:8974/callback, tick Web API, then type /login and the app's client ID.",
   "command.queue": "Add a song to play next",
-  "status.queued": "Queued: %1"
+  "command.browse": "Browse your library",
+  "status.queued": "Queued: %1",
+  "error.rescope": "Omaplay needs one more permission to read your library: type /login.",
+  "error.closed": "Spotify doesn't let apps open this playlist. Shift+Enter plays it."
 }

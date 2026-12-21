@@ -86,11 +86,17 @@
   "cast.playing": "قيد التشغيل",
   "cast.unnamed": "مستقبِل بلا اسم (%1)",
   "cast.none": "لا يرى Spotify أي أجهزة. افتح Spotify على الجهاز أو أيقظه، ثم حاول مجددًا.",
+  "browse.placeholder": "مكتبتك",
+  "browse.liked": "الأغاني المعجبة",
+  "browse.empty": "لا شيء هنا.",
   "status.castUnavailable": "لم يستجب %1، لذلك يعمل هنا. يبقى جهاز البث المختار.",
   "error.api": "رفض Spotify: %1",
   "error.state": "تعذّرت قراءة تسجيل الدخول أو الإعدادات المحفوظة لـ Omaplay: %1",
   "error.internal": "واجه Omaplay خللًا: %1",
   "status.makeApp": "في المتصفح، أنشئ تطبيقًا. أضف redirect URI بالقيمة http://127.0.0.1:8974/callback، وفعّل Web API، ثم اكتب /login ومعرّف العميل (client ID) الخاص بالتطبيق.",
   "command.queue": "إضافة أغنية لتُشغَّل تاليًا",
-  "status.queued": "أُضيف إلى الدور: %1"
+  "command.browse": "تصفح مكتبتك",
+  "status.queued": "أُضيف إلى الدور: %1",
+  "error.rescope": "يحتاج Omaplay إلى إذن إضافي لقراءة مكتبتك: اكتب /login.",
+  "error.closed": "لا يسمح Spotify للتطبيقات بفتح قائمة التشغيل هذه. Shift+Enter يشغّلها."
 }

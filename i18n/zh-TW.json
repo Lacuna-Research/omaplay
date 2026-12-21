@@ -71,11 +71,17 @@
   "cast.playing": "播放中",
   "cast.unnamed": "未命名的接收器 (%1)",
   "cast.none": "Spotify 找不到任何裝置。請在裝置上開啟 Spotify 或將它喚醒，然後再試一次。",
+  "browse.placeholder": "你的音樂庫",
+  "browse.liked": "喜愛的歌曲",
+  "browse.empty": "這裡什麼都沒有。",
   "status.castUnavailable": "%1 沒有回應，所以改在本機播放。該裝置仍保持選取。",
   "error.api": "Spotify 拒絕了：%1",
   "error.state": "無法讀取 Omaplay 儲存的登入或設定：%1",
   "error.internal": "Omaplay 發生錯誤：%1",
   "status.makeApp": "請在瀏覽器中建立應用程式。新增 redirect URI http://127.0.0.1:8974/callback，勾選 Web API，然後輸入 /login 和應用程式的 client ID。",
   "command.queue": "新增歌曲到下一首播放",
-  "status.queued": "已加入佇列：%1"
+  "command.browse": "瀏覽你的音樂庫",
+  "status.queued": "已加入佇列：%1",
+  "error.rescope": "Omaplay 還需要一項權限才能讀取你的音樂庫：請輸入 /login。",
+  "error.closed": "Spotify 不允許應用程式開啟此播放清單。按 Shift+Enter 播放。"
 }

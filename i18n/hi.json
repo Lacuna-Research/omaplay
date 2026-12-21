@@ -74,11 +74,17 @@
   "cast.playing": "चल रहा है",
   "cast.unnamed": "बिना नाम का रिसीवर (%1)",
   "cast.none": "Spotify को कोई डिवाइस नहीं दिखता। डिवाइस पर Spotify खोलें, या उसे जगाएँ, फिर कोशिश करें।",
+  "browse.placeholder": "आपकी लाइब्रेरी",
+  "browse.liked": "पसंदीदा गाने",
+  "browse.empty": "यहाँ कुछ नहीं है।",
   "status.castUnavailable": "%1 ने जवाब नहीं दिया, इसलिए यह यहीं चल रहा है। डिवाइस चुना हुआ ही रहेगा।",
   "error.api": "Spotify ने मना कर दिया: %1",
   "error.state": "Omaplay का सहेजा साइन-इन या सेटिंग नहीं पढ़ सका: %1",
   "error.internal": "Omaplay में बग आ गया: %1",
   "status.makeApp": "ब्राउज़र में एक ऐप बनाएँ। redirect URI http://127.0.0.1:8974/callback जोड़ें, Web API चुनें, फिर /login और ऐप की क्लाइंट ID लिखें।",
   "command.queue": "अगला चलाने के लिए गाना जोड़ें",
-  "status.queued": "कतार में जोड़ा: %1"
+  "command.browse": "अपनी लाइब्रेरी ब्राउज़ करें",
+  "status.queued": "कतार में जोड़ा: %1",
+  "error.rescope": "आपकी लाइब्रेरी पढ़ने के लिए Omaplay को एक और अनुमति चाहिए: /login टाइप करें।",
+  "error.closed": "Spotify ऐप्स को यह प्लेलिस्ट खोलने नहीं देता। Shift+Enter इसे चलाता है।"
 }

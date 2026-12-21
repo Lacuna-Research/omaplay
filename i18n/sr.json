@@ -77,11 +77,17 @@
   "cast.playing": "Пушта се",
   "cast.unnamed": "Пријемник без имена (%1)",
   "cast.none": "Spotify не види уређаје. Отвори Spotify на уређају или га пробуди и покушај поново.",
+  "browse.placeholder": "Твоја библиотека",
+  "browse.liked": "Песме које ти се свиђају",
+  "browse.empty": "Овде нема ничега.",
   "status.castUnavailable": "%1 није одговорио, па свира овде. Уређај остаје изабран.",
   "error.api": "Spotify је одбио: %1",
   "error.state": "Не могу да прочитам сачувану пријаву или подешавања Omaplay-а: %1",
   "error.internal": "Omaplay је наишао на грешку: %1",
   "status.makeApp": "У прегледачу направи апликацију. Додај redirect URI http://127.0.0.1:8974/callback, означи Web API, па откуцај /login и client ID апликације.",
   "command.queue": "Додај песму да се пусти следећа",
-  "status.queued": "Додато у ред: %1"
+  "command.browse": "Прегледај своју библиотеку",
+  "status.queued": "Додато у ред: %1",
+  "error.rescope": "Omaplay треба још једну дозволу да прочита твоју библиотеку: укуцај /login.",
+  "error.closed": "Spotify не дозвољава апликацијама да отворе ову плејлисту. Shift+Enter је пушта."
 }

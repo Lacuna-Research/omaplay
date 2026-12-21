@@ -112,6 +112,54 @@ Panel {
     runHelper(["cast", device.id])
   }
 
+  // ---- browsing the library ---------------------------------------------------
+
+  // Levels from `omaplay library` and `omaplay open`, deepest last; each is
+  // { title, context, items, filter, selected }, the last two kept so going
+  // back finds the row it left. Items are { kind, id, name, by, uri }.
+  property var browseStack: []
+  readonly property bool browsing: browseStack.length > 0
+  readonly property var browseLevel: browsing ? browseStack[browseStack.length - 1] : null
+  property string browseFilter: ""
+  readonly property int maxRows: 10
+
+  function itemGlyph(kind) {
+    var glyphs = { liked: "\u{F02D1}", playlist: "\u{F0CB8}", album: "\u{F0025}", artist: "\u{F0803}", track: "\u{F075A}" }
+    return glyphs[kind] || "\u{F075A}"
+  }
+
+  function enterLevel(title, context, items, filter) {
+    var list = Array.isArray(items) ? items : []
+    if (list.length === 0) { say(strings.t("browse.empty"), true); return }
+    var stack = root.browseStack.slice()
+    if (stack.length > 0) {
+      stack[stack.length - 1].filter = panel.loadedContent ? panel.loadedContent.field.text : ""
+      stack[stack.length - 1].selected = root.selectedIndex
+    }
+    stack.push({ title: title, context: context, items: list, filter: "", selected: 0 })
+    root.browseStack = stack
+    say("", false)
+    if (panel.loadedContent) panel.loadedContent.field.text = filter
+    root.selectedIndex = 0
+  }
+
+  // Backspace on an empty filter: up one level, or out of the library.
+  function leaveLevel() {
+    var stack = root.browseStack.slice(0, -1)
+    root.browseStack = stack
+    say("", false)
+    var parent = stack.length > 0 ? stack[stack.length - 1] : null
+    if (panel.loadedContent) panel.loadedContent.field.text = parent ? parent.filter : ""
+    root.selectedIndex = parent ? parent.selected : 0
+  }
+
+  // Enter opens the item; Shift+Enter, or Enter on a song, plays it.
+  function chooseItem(item, playNow) {
+    if (item.kind === "track") runHelper(["start", root.browseLevel.context, item.uri])
+    else if (playNow) runHelper(["start", item.uri])
+    else runHelper(["open", item.kind, item.id], false, item.kind === "liked" ? strings.t("browse.liked") : item.name)
+  }
+
   function entityName(entity) {
     var d = entity && entity.decorations
     return d && d.identity && d.identity.name ? String(d.identity.name).slice(0, 300) : ""
@@ -224,7 +272,7 @@ Panel {
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   onOpenedChanged: {
-    if (!opened) { root.castDevices = []; return }
+    if (!opened) { root.castDevices = []; root.browseStack = []; return }
     root.openSerial++
     if (root.target === "remote") runHelper(["now"], true)
     message = ""
@@ -276,6 +324,11 @@ Panel {
     if (parsed.kind === "none") return
     if (parsed.kind === "error") { say(strings.t(parsed.key).arg(parsed.arg), true); return }
     if (parsed.kind === "player") { runPlayer(parsed.name, parsed.value); return }
+    if (parsed.kind === "browse") {
+      root.browseFilter = parsed.filter
+      runHelper(["library"])
+      return
+    }
     if (parsed.kind === "cast") {
       root.castFilter = parsed.filter
       runHelper(["devices"])
@@ -341,7 +394,7 @@ Panel {
   }
 
   // quiet: a background check that neither shows "working" nor reports.
-  function runHelper(args, quiet) {
+  function runHelper(args, quiet, title) {
     // A new sign-in replaces one still waiting on the browser.
     if (args[0] === "login" && root.loginJob) root.loginJob.running = false
     if (quiet === true) {
@@ -349,7 +402,7 @@ Panel {
       return
     }
     root.jobSerial++
-    var job = helperJob.createObject(root, { args: args, serial: root.jobSerial, openedAs: root.openSerial })
+    var job = helperJob.createObject(root, { args: args, serial: root.jobSerial, openedAs: root.openSerial, title: title || "" })
     if (args[0] === "login") root.loginJob = job
     root.busy = true
     say(strings.t(args[0] === "login" ? "status.signingIn" : "status.working"), false)
@@ -380,12 +433,21 @@ Panel {
     // The panel closed or opened again since this started: closing it or
     // showing a list now would land on what the user is doing next.
     if (!root.opened || job.openedAs !== root.openSerial) return
-    if (command === "play" && result.unavailable !== undefined) {
+    if ((command === "play" || command === "start") && result.unavailable !== undefined) {
       done()
       report(strings.t("status.castUnavailable").arg(String(result.unavailable)), false, true)
       return
     }
-    if (command === "play" || command === "repeat" || command === "player" || command === "cast") { done(); return }
+    if (command === "play" || command === "start" || command === "repeat" || command === "player" || command === "cast") { done(); return }
+    if (command === "library") {
+      var liked = strings.t("browse.liked")
+      var items = (Array.isArray(result.items) ? result.items : []).map(function(i) {
+        return i.kind === "liked" ? Object.assign({}, i, { name: liked }) : i
+      })
+      enterLevel("", "", items, root.browseFilter)
+      return
+    }
+    if (command === "open") { enterLevel(job.title, String(result.context || ""), result.items, ""); return }
     if (command === "queue") {
       var queued = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title
       if (panel.loadedContent) panel.loadedContent.field.text = ""
@@ -446,6 +508,7 @@ Panel {
       property var args: []
       property int serial: 0
       property int openedAs: 0
+      property string title: ""
       property bool exited: false
       property bool streamed: false
 
@@ -501,9 +564,14 @@ Panel {
       property alias field: field
       readonly property var options: Commands.complete(field.text)
       readonly property var devices: root.picking ? Commands.filterDevices(root.castDevices, field.text) : []
-      // One list: devices while picking where to cast, else command completions.
-      // Each row is { lead, label, detail, accent }.
-      readonly property var rows: root.picking
+      readonly property var items: root.browsing ? Commands.filterItems(root.browseLevel.items, field.text) : []
+      // One list: devices while picking where to cast, the library while
+      // browsing, else command completions. Each row is { lead, label, detail, accent }.
+      readonly property var rows: root.browsing
+        ? items.map(function(i) {
+            return { lead: root.itemGlyph(i.kind), label: i.name, detail: i.by, accent: false }
+          })
+        : root.picking
         ? devices.map(function(d) {
             return { lead: root.deviceGlyph(d.type), label: root.deviceName(d),
                      detail: d.active ? strings.t("cast.playing") : "", accent: d.active }
@@ -513,8 +581,14 @@ Panel {
                      detail: strings.t("command." + c.name), accent: false }
           })
 
-      function choose() {
-        if (root.picking) {
+      // Only maxRows show at a time, scrolled to keep the selected one in view.
+      readonly property int firstRow: Commands.windowStart(rows.length, root.selectedIndex, root.maxRows)
+      readonly property var shownRows: rows.slice(firstRow, firstRow + root.maxRows)
+
+      function choose(playNow) {
+        if (root.browsing) {
+          if (items.length > 0) root.chooseItem(items[Util.clamp(root.selectedIndex, 0, items.length - 1)], playNow === true)
+        } else if (root.picking) {
           if (devices.length > 0) root.castTo(devices[Util.clamp(root.selectedIndex, 0, devices.length - 1)])
         } else root.submit(field.text)
       }
@@ -534,7 +608,8 @@ Panel {
           id: field
           width: parent.width
           focus: true
-          placeholderText: strings.t(root.picking ? "cast.placeholder" : "placeholder")
+          placeholderText: root.browsing ? (root.browseLevel.title || strings.t("browse.placeholder"))
+            : strings.t(root.picking ? "cast.placeholder" : "placeholder")
           foreground: Commons.Color.popups.text
           onTextChanged: {
             root.selectedIndex = 0
@@ -542,10 +617,10 @@ Panel {
           }
           // Escape leaves the device list first, then the panel.
           Keys.onEscapePressed: root.picking ? root.stopPicking() : root.close()
-          Keys.onReturnPressed: scope.choose()
-          Keys.onEnterPressed: scope.choose()
+          Keys.onReturnPressed: function(event) { scope.choose((event.modifiers & Qt.ShiftModifier) !== 0) }
+          Keys.onEnterPressed: function(event) { scope.choose((event.modifiers & Qt.ShiftModifier) !== 0) }
           Keys.onTabPressed: function(event) {
-            if (!root.picking && scope.options.length > 0) {
+            if (!root.picking && !root.browsing && scope.options.length > 0) {
               var c = scope.options[Util.clamp(root.selectedIndex, 0, scope.options.length - 1)]
               text = "/" + c.name + (c.arg === "none" ? "" : " ")
             }
@@ -554,16 +629,20 @@ Panel {
           // On an empty line, or while going through them, Up and Down recall
           // earlier lines; otherwise they move through the list.
           Keys.onUpPressed: {
-            if (!root.picking && (text === "" || root.historyIndex >= 0)) root.recall(-1)
+            if (!root.picking && !root.browsing && (text === "" || root.historyIndex >= 0)) root.recall(-1)
             else scope.move(-1)
           }
           Keys.onDownPressed: {
-            if (!root.picking && root.historyIndex >= 0) root.recall(1)
+            if (!root.picking && !root.browsing && root.historyIndex >= 0) root.recall(1)
             else scope.move(1)
           }
           // Alt and Super chords are shortcuts, never text.
           Keys.onPressed: function(event) {
             if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true
+            else if (event.key === Qt.Key_Backspace && root.browsing && text === "") {
+              root.leaveLevel()
+              event.accepted = true
+            }
           }
         }
 
@@ -572,13 +651,13 @@ Panel {
           visible: scope.rows.length > 0
 
           Repeater {
-            model: scope.rows
+            model: scope.shownRows
 
             Rectangle {
               id: row
               required property var modelData
               required property int index
-              readonly property bool selected: index === root.selectedIndex
+              readonly property bool selected: index + scope.firstRow === root.selectedIndex
               width: parent.width
               height: rowText.implicitHeight + Style.space(8)
               radius: Style.space(4)
@@ -588,9 +667,11 @@ Panel {
                 id: rowText
                 anchors.verticalCenter: parent.verticalCenter
                 x: Style.space(6)
+                width: parent.width - Style.space(12)
                 spacing: Style.space(8)
 
                 Text {
+                  id: lead
                   visible: row.modelData.lead !== ""
                   textFormat: Text.PlainText
                   text: row.modelData.lead
@@ -598,8 +679,11 @@ Panel {
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
                 }
+                // Long names cut off with an ellipsis, leaving room for the detail.
                 Text {
                   id: name
+                  width: Math.min(implicitWidth, rowText.width * 0.65)
+                  elide: Text.ElideRight
                   textFormat: Text.PlainText
                   text: row.modelData.label
                   color: row.selected ? Commons.Color.accent : Commons.Color.popups.text
@@ -607,6 +691,8 @@ Panel {
                   font.pixelSize: Style.font.bodySmall
                 }
                 Text {
+                  width: Math.max(0, rowText.width - name.width - (lead.visible ? lead.implicitWidth + rowText.spacing : 0) - rowText.spacing)
+                  elide: Text.ElideRight
                   textFormat: Text.PlainText
                   text: row.modelData.detail
                   color: row.modelData.accent ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.6)
@@ -618,7 +704,7 @@ Panel {
               MouseArea {
                 anchors.fill: parent
                 onClicked: {
-                  root.selectedIndex = row.index
+                  root.selectedIndex = row.index + scope.firstRow
                   scope.choose()
                   field.forceActiveFocus()
                 }

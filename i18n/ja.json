@@ -71,11 +71,17 @@
   "cast.playing": "再生中",
   "cast.unnamed": "名前のないレシーバー (%1)",
   "cast.none": "Spotify からデバイスが見えません。デバイスで Spotify を開くかスリープを解除して、もう一度お試しください。",
+  "browse.placeholder": "あなたのライブラリ",
+  "browse.liked": "お気に入りの曲",
+  "browse.empty": "ここには何もありません。",
   "status.castUnavailable": "%1 が応答しないため、ここで再生します。デバイスは選択されたままです。",
   "error.api": "Spotify に拒否されました: %1",
   "error.state": "Omaplay の保存済みサインインまたは設定を読み取れません: %1",
   "error.internal": "Omaplay で不具合が発生しました: %1",
   "status.makeApp": "ブラウザーでアプリを作成してください。redirect URI に http://127.0.0.1:8974/callback を追加し、Web API にチェックを入れて、/login とアプリのクライアント ID を入力します。",
   "command.queue": "次に再生する曲を追加",
-  "status.queued": "キューに追加しました: %1"
+  "command.browse": "ライブラリを閲覧",
+  "status.queued": "キューに追加しました: %1",
+  "error.rescope": "Omaplay がライブラリを読み取るには、もう 1 つ権限が必要です。/login と入力してください。",
+  "error.closed": "Spotify はアプリからこのプレイリストを開くことを許可していません。Shift+Enter で再生します。"
 }
