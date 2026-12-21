@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lacuna.omaspot",
   "name": "Omaspot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Lacuna Research",
   "description": "Spotify from the keyboard: one line to type a command or what to play.",
   "kinds": [

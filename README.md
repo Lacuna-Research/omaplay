@@ -26,6 +26,7 @@ Soloist, Omaspot drives the Spotify app instead.
 | `/repeat`, `/repeat off \| all \| track` | Repeat; with no word it steps off → all → track |
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
+| `/cast`, `/cast living room` | Move playback to another Spotify Connect device |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
 | `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
 
@@ -35,13 +36,24 @@ Middle-click the icon to play or pause.
 ## Which player it uses
 
 Player commands go to Soloist while it is the active Spotify device, else to the
-Spotify app if it is open, else to Soloist, which then takes over. A search plays on
-Soloist first. If Soloist isn't installed or paired, it plays on the Spotify app, and
-opens the app if it is closed.
+Spotify app if it is open, else to whatever device Spotify is playing on, such as a
+receiver you cast to. With nothing playing anywhere, `/play` starts Soloist. A search
+plays on Soloist first. If Soloist isn't installed or paired, it plays on the Spotify
+app, and opens the app if it is closed.
 
-Player commands need no sign-in: Soloist takes them through `soloist ctl`, the app
-over MPRIS. Search needs a sign-in, because only the Spotify Web API can search. So
-does `/repeat` on the app, which ignores repeat changes over MPRIS.
+Soloist takes commands through `soloist ctl` and the app over MPRIS, with no sign-in.
+Search, `/cast` and commands to other devices go through the Spotify Web API, so they
+need the sign-in. So does `/repeat` on the app, which ignores repeat changes over
+MPRIS.
+
+## Cast
+
+`/cast` lists the Spotify Connect devices Spotify sees, with this computer's Soloist
+first. Type to filter, Up and Down to pick, Return to move playback there; Escape
+goes back. `/cast living room` casts at once when one device matches. Some receivers
+report no name; they show as "Unnamed receiver" with the start of their code. A
+device shows only while it is online: open Spotify on a phone, or wake a speaker,
+to make it appear. Google Cast and AirPlay are not Spotify Connect and don't show.
 
 ## Install
 
