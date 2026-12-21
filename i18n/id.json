@@ -49,6 +49,7 @@
   "error.other": "Terjadi kesalahan: %1",
   "command.soloist": "Pemutar tanpa antarmuka: status, penyiapan, pembaruan",
   "status.soloistMissing": "Soloist belum terpasang. Ketik /soloist setup untuk memasangnya.",
+  "status.soloistDownload": "Di halaman Spotify yang terbuka, unduh %1, lalu ketik /soloist update.",
   "status.soloistStopped": "Soloist terpasang tetapi tidak berjalan. Ia mulai saat Anda memutar sesuatu.",
   "status.soloistUnpaired": "Soloist %1 berjalan tetapi belum dipasangkan: di Spotify pada ponsel Anda, pilih perangkatnya sekali.",
   "status.soloistReady": {
@@ -61,7 +62,7 @@
   "error.soloist_down": "Soloist tidak berjalan. Ketik /soloist untuk memeriksanya.",
   "error.soloist_pair": "Soloist belum dipasangkan: di Spotify pada ponsel Anda, pilih perangkatnya sekali.",
   "error.soloist_missing": "Soloist belum terpasang. Ketik /soloist setup.",
-  "error.soloist_download": "Tidak dapat mengunduh Soloist dari Spotify.",
+  "error.soloist_archive": "Arsip Soloist di folder unduhan tidak berfungsi. Unduh lagi.",
   "error.soloist_arch": "Spotify tidak punya build Soloist untuk komputer ini.",
   "error.soloist_key": "Soloist tidak menerima kunci API.",
   "command.cast": "Putar di perangkat lain",

@@ -50,6 +50,7 @@
   "error.other": "Noe gikk galt: %1",
   "command.soloist": "Spiller uten vindu: status, oppsett, oppdatering",
   "status.soloistMissing": "Soloist er ikke installert. Skriv /soloist setup for å installere det.",
+  "status.soloistDownload": "Last ned %1 på Spotify-siden som åpnet seg, og skriv deretter /soloist update.",
   "status.soloistStopped": "Soloist er installert, men kjører ikke. Det starter når du spiller noe.",
   "status.soloistUnpaired": "Soloist %1 kjører, men er ikke paret: velg enheten én gang i Spotify på telefonen.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist kjører ikke. Skriv /soloist for å sjekke det.",
   "error.soloist_pair": "Soloist er ikke paret: velg enheten én gang i Spotify på telefonen.",
   "error.soloist_missing": "Soloist er ikke installert. Skriv /soloist setup.",
-  "error.soloist_download": "Kunne ikke laste ned Soloist fra Spotify.",
+  "error.soloist_archive": "Soloist-arkivet i nedlastingsmappen din fungerte ikke. Last det ned på nytt.",
   "error.soloist_arch": "Spotify har ingen Soloist-versjon for denne datamaskinen.",
   "error.soloist_key": "Soloist godtok ikke API-nøkkelen.",
   "command.cast": "Spill på en annen enhet",

@@ -50,6 +50,7 @@
   "error.other": "Κάτι πήγε στραβά: %1",
   "command.soloist": "Πρόγραμμα αναπαραγωγής χωρίς γραφικά: κατάσταση, ρύθμιση, ενημέρωση",
   "status.soloistMissing": "Το Soloist δεν είναι εγκατεστημένο. Γράψε /soloist setup για να το εγκαταστήσεις.",
+  "status.soloistDownload": "Στη σελίδα του Spotify που άνοιξε, κατέβασε το %1 και μετά πληκτρολόγησε /soloist update.",
   "status.soloistStopped": "Το Soloist είναι εγκατεστημένο αλλά δεν εκτελείται. Ξεκινά όταν παίξεις κάτι.",
   "status.soloistUnpaired": "Το Soloist %1 εκτελείται αλλά δεν είναι συζευγμένο: στο Spotify στο κινητό σου, διάλεξε μία φορά τη συσκευή του.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Το Soloist δεν εκτελείται. Γράψε /soloist για έλεγχο.",
   "error.soloist_pair": "Το Soloist δεν είναι συζευγμένο: στο Spotify στο κινητό σου, διάλεξε μία φορά τη συσκευή του.",
   "error.soloist_missing": "Το Soloist δεν είναι εγκατεστημένο. Γράψε /soloist setup.",
-  "error.soloist_download": "Δεν ήταν δυνατή η λήψη του Soloist από το Spotify.",
+  "error.soloist_archive": "Το αρχείο Soloist στον φάκελο λήψεων δεν λειτούργησε. Κατέβασέ το ξανά.",
   "error.soloist_arch": "Το Spotify δεν έχει έκδοση του Soloist για αυτόν τον υπολογιστή.",
   "error.soloist_key": "Το Soloist δεν δέχτηκε το κλειδί API.",
   "command.cast": "Αναπαραγωγή σε άλλη συσκευή",

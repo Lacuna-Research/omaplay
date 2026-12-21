@@ -50,6 +50,7 @@
   "error.other": "May nagkamali: %1",
   "command.soloist": "Headless player: status, setup, update",
   "status.soloistMissing": "Hindi naka-install ang Soloist. I-type ang /soloist setup para i-install.",
+  "status.soloistDownload": "Sa binuksang page ng Spotify, i-download ang %1, tapos i-type ang /soloist update.",
   "status.soloistStopped": "Naka-install ang Soloist pero hindi tumatakbo. Magsisimula ito kapag may pinatugtog ka.",
   "status.soloistUnpaired": "Tumatakbo ang Soloist %1 pero hindi naka-pair: sa Spotify sa telepono mo, piliin nang isang beses ang device nito.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Hindi tumatakbo ang Soloist. I-type ang /soloist para suriin.",
   "error.soloist_pair": "Hindi naka-pair ang Soloist: sa Spotify sa telepono mo, piliin nang isang beses ang device nito.",
   "error.soloist_missing": "Hindi naka-install ang Soloist. I-type ang /soloist setup.",
-  "error.soloist_download": "Hindi ma-download ang Soloist mula sa Spotify.",
+  "error.soloist_archive": "Hindi gumana ang Soloist archive sa downloads folder mo. I-download ito ulit.",
   "error.soloist_arch": "Walang build ng Soloist ang Spotify para sa computer na ito.",
   "error.soloist_key": "Hindi tinanggap ng Soloist ang API key.",
   "command.cast": "Patugtugin sa ibang device",

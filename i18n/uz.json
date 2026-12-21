@@ -50,6 +50,7 @@
   "error.other": "Nimadir xato ketdi: %1",
   "command.soloist": "Interfeyssiz pleyer: holat, sozlash, yangilash",
   "status.soloistMissing": "Soloist o‘rnatilmagan. O‘rnatish uchun /soloist setup yozing.",
+  "status.soloistDownload": "Ochilgan Spotify sahifasida %1 faylini yuklab oling, so'ng /soloist update deb yozing.",
   "status.soloistStopped": "Soloist o‘rnatilgan, lekin ishlamayapti. Biror narsa ijro etsangiz, ishga tushadi.",
   "status.soloistUnpaired": "Soloist %1 ishlayapti, lekin juftlanmagan: telefoningizdagi Spotify’da uning qurilmasini bir marta tanlang.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist ishlamayapti. Tekshirish uchun /soloist yozing.",
   "error.soloist_pair": "Soloist juftlanmagan: telefoningizdagi Spotify’da uning qurilmasini bir marta tanlang.",
   "error.soloist_missing": "Soloist o‘rnatilmagan. /soloist setup yozing.",
-  "error.soloist_download": "Soloist’ni Spotify’dan yuklab bo‘lmadi.",
+  "error.soloist_archive": "Yuklab olingan fayllar papkasidagi Soloist arxivi ishlamadi. Uni qayta yuklab oling.",
   "error.soloist_arch": "Spotify’da bu kompyuter uchun Soloist versiyasi yo‘q.",
   "error.soloist_key": "Soloist API kalitini qabul qilmadi.",
   "command.cast": "Boshqa qurilmada ijro etish",

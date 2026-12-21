@@ -51,6 +51,7 @@
   "error.other": "Algo deu errado: %1",
   "command.soloist": "Player sem interface: status, instalação, atualização",
   "status.soloistMissing": "O Soloist não está instalado. Digite /soloist setup para instalá-lo.",
+  "status.soloistDownload": "Na página do Spotify que abriu, baixe %1 e depois digite /soloist update.",
   "status.soloistStopped": "O Soloist está instalado, mas não está em execução. Ele inicia quando você toca algo.",
   "status.soloistUnpaired": "O Soloist %1 está em execução, mas não está pareado: no Spotify do celular, escolha o dispositivo dele uma vez.",
   "status.soloistReady": {
@@ -67,7 +68,7 @@
   "error.soloist_down": "O Soloist não está em execução. Digite /soloist para verificar.",
   "error.soloist_pair": "O Soloist não está pareado: no Spotify do celular, escolha o dispositivo dele uma vez.",
   "error.soloist_missing": "O Soloist não está instalado. Digite /soloist setup.",
-  "error.soloist_download": "Não foi possível baixar o Soloist do Spotify.",
+  "error.soloist_archive": "O arquivo do Soloist na sua pasta de downloads não funcionou. Baixe-o de novo.",
   "error.soloist_arch": "O Spotify não tem uma versão do Soloist para este computador.",
   "error.soloist_key": "O Soloist não aceitou a chave de API.",
   "command.cast": "Tocar em outro dispositivo",

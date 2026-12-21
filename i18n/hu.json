@@ -50,6 +50,7 @@
   "error.other": "Hiba történt: %1",
   "command.soloist": "Fej nélküli lejátszó: állapot, telepítés, frissítés",
   "status.soloistMissing": "A Soloist nincs telepítve. Telepítéshez írd be: /soloist setup.",
+  "status.soloistDownload": "A megnyílt Spotify-oldalon töltsd le a(z) %1 fájlt, majd írd be: /soloist update.",
   "status.soloistStopped": "A Soloist telepítve van, de nem fut. Lejátszáskor elindul.",
   "status.soloistUnpaired": "A(z) %1 Soloist fut, de nincs párosítva: válaszd ki az eszközét egyszer a telefonod Spotify alkalmazásában.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "A Soloist nem fut. Ellenőrzéshez írd be: /soloist.",
   "error.soloist_pair": "A Soloist nincs párosítva: válaszd ki az eszközét egyszer a telefonod Spotify alkalmazásában.",
   "error.soloist_missing": "A Soloist nincs telepítve. Írd be: /soloist setup.",
-  "error.soloist_download": "A Soloist letöltése a Spotify-tól nem sikerült.",
+  "error.soloist_archive": "A letöltések mappában lévő Soloist-archívum nem működött. Töltsd le újra.",
   "error.soloist_arch": "A Spotify nem kínál Soloist-verziót ehhez a számítógéphez.",
   "error.soloist_key": "A Soloist nem fogadta el az API-kulcsot.",
   "command.cast": "Lejátszás másik eszközön",

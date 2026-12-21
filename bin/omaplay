@@ -22,9 +22,12 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
 
 Spotify Soloist, the headless player Omaplay plays on first:
 
-  omaplay soloist setup       in a terminal: download Soloist, store its API
-                              key, and run it as a systemd user service
-  omaplay soloist update      download the latest build and restart it
+  omaplay soloist setup       in a terminal: install Soloist from the archive
+                              you download from Spotify's page (it opens),
+                              store its API key, and run it as a systemd
+                              user service
+  omaplay soloist update      install a newer archive from your downloads
+                              folder and restart; without one, open the page
   omaplay soloist status      installed or not, version, expiry, running
   omaplay soloist ctl CMD     play [uri], pause, next, prev, volume N,
                               shuffle on|off, repeat off|context|track
@@ -48,6 +51,7 @@ import re
 import secrets
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tarfile
@@ -160,7 +164,7 @@ def request(method, url, form=None, body=None, token=None):
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
-        with OPENER.open(req, timeout=HTTP_TIMEOUT) as resp:
+        with API_OPENER.open(req, timeout=HTTP_TIMEOUT) as resp:
             return resp.status, parse_body(resp.read(MAX_RESPONSE + 1))
     except urllib.error.HTTPError as e:
         return e.code, parse_body(e.read(MAX_RESPONSE + 1))
@@ -178,14 +182,15 @@ def parse_body(raw):
         return None
 
 
-class HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
+class NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Spotify's API and accounts service don't redirect. Following one would
+    send the Authorization header wherever it points, so refuse them all."""
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urllib.parse.urlparse(newurl).scheme != "https":
-            raise urllib.error.URLError(f"refused a redirect away from https: {newurl[:100]}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        raise urllib.error.URLError(f"refused a redirect to {newurl[:100]}")
 
 
-OPENER = urllib.request.build_opener(HttpsOnlyRedirects)
+API_OPENER = urllib.request.build_opener(NoRedirects)
 
 
 def api_error(status, payload):
@@ -709,7 +714,9 @@ def repeat(mode=""):
 
 # ---- Soloist ----------------------------------------------------------------
 
-SOLOIST_CDN = "https://soloist-builds.spotifycdn.com/"
+# Spotify asks that users download Soloist from this page themselves, and
+# publishes no checksum for it, so Omaplay never downloads it.
+SOLOIST_PAGE = "https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates"
 SOLOIST_ARCHIVES = {
     "x86_64": "soloist_release_x86_64.tar.gz",
     "aarch64": "soloist_release_arm64.tar.gz",
@@ -721,6 +728,7 @@ SOLOIST_UNIT = "omaplay-soloist.service"
 SOLOIST_WAIT = 15
 SOLOIST_LOGIN_WAIT = 5
 PAIR_WAIT = 300
+DOWNLOAD_WAIT = 600
 MAX_ARCHIVE = 200 * 1024 * 1024
 CTL_COMMANDS = {
     "play": (0, 1), "pause": (0, 0), "next": (0, 0), "prev": (0, 0),
@@ -781,43 +789,67 @@ def soloist_status():
     }
 
 
-def fetch(url, dest):
-    req = urllib.request.Request(url)
-    try:
-        with OPENER.open(req, timeout=60) as resp, open(dest, "wb") as out:
-            total = 0
-            while chunk := resp.read(1 << 16):
-                total += len(chunk)
-                if total > MAX_ARCHIVE:
-                    raise Failure("soloist_download", "the download is larger than expected")
-                out.write(chunk)
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise Failure("soloist_download", str(e)) from e
+def downloads_dir():
+    """Where the browser saves downloads: XDG's download folder, else ~/Downloads."""
+    if os.environ.get("XDG_DOWNLOAD_DIR"):
+        return os.environ["XDG_DOWNLOAD_DIR"]
+    if shutil.which("xdg-user-dir"):
+        code, out, _ = run_command(["xdg-user-dir", "DOWNLOAD"], timeout=5)
+        folder = out.strip()
+        if code == 0 and os.path.isdir(folder) and os.path.realpath(folder) != os.path.realpath(os.path.expanduser("~")):
+            return folder
+    return os.path.expanduser("~/Downloads")
 
 
-def install_soloist():
-    """Downloads the official build and puts its one executable in place. Returns its version line."""
-    archive_name = SOLOIST_ARCHIVES.get(platform.machine())
-    if not archive_name:
+def archive_name():
+    name = SOLOIST_ARCHIVES.get(platform.machine())
+    if not name:
         raise Failure("soloist_arch", f"no Soloist build for {platform.machine()}")
+    return name
+
+
+def downloaded_archive():
+    """The newest Soloist archive for this computer in the downloads folder, as
+    the browser saved it ("soloist_release_x86_64 (1).tar.gz" too), or None."""
+    stem = archive_name().removesuffix(".tar.gz")
+    pattern = re.compile(re.escape(stem) + r"[ ()0-9_-]*\.tar\.gz")
+    folder = downloads_dir()
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return None
+    found = []
+    for name in names:
+        path = os.path.join(folder, name)
+        if pattern.fullmatch(name) and os.path.isfile(path) and not os.path.islink(path):
+            found.append((os.path.getmtime(path), path))
+    return max(found)[1] if found else None
+
+
+def install_soloist(archive, newer_than=0):
+    """Puts the archive's one executable in place. Returns its version line, or
+    None when its build is not newer than newer_than (a build epoch)."""
     target = soloist_path()
     os.makedirs(os.path.dirname(target), exist_ok=True)
+    if os.path.getsize(archive) > MAX_ARCHIVE:
+        raise Failure("soloist_archive", "the archive is larger than any Soloist build")
     with tempfile.TemporaryDirectory(dir=os.path.dirname(target)) as tmp:
-        archive = os.path.join(tmp, "soloist.tar.gz")
-        fetch(SOLOIST_CDN + archive_name, archive)
         try:
             with tarfile.open(archive) as tar:
                 member = tar.getmember("soloist")
                 if not member.isfile() or member.size > MAX_ARCHIVE:
-                    raise Failure("soloist_download", "the archive's soloist is not a file of the expected size")
+                    raise Failure("soloist_archive", "the archive's soloist is not a file of the expected size")
                 tar.extract(member, tmp, filter="data")
         except (tarfile.TarError, KeyError, OSError) as e:
-            raise Failure("soloist_download", f"unexpected archive: {e}") from e
+            raise Failure("soloist_archive", f"unexpected archive: {e}") from e
         fresh = os.path.join(tmp, "soloist")
         os.chmod(fresh, 0o755)
         code, out, err = run_command([fresh, "--version"], timeout=10)
-        if code != 0 or not build_epoch(out):
-            raise Failure("soloist_download", f"the downloaded build does not run: {err.strip()[:200]}")
+        epoch = build_epoch(out)
+        if code != 0 or not epoch:
+            raise Failure("soloist_archive", f"the build in the archive does not run: {err.strip()[:200]}")
+        if epoch <= newer_than:
+            return None
         os.replace(fresh, target)
     return out.strip()
 
@@ -831,9 +863,30 @@ def unit_quote(value):
 
 
 def write_unit():
-    os.makedirs(os.path.dirname(unit_path()), exist_ok=True)
-    with open(unit_path(), "w", encoding="utf-8") as f:
-        f.write(f"""[Unit]
+    """Installs the unit whole, with a rename. Anything at its path other than
+    the user's own regular file, a link for one, is left alone."""
+    path = unit_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        existing = os.lstat(path)
+    except FileNotFoundError:
+        existing = None
+    if existing and (not stat.S_ISREG(existing.st_mode) or existing.st_uid != os.getuid()):
+        raise Failure("soloist_unit", f"{path} exists and is not a file of yours: move it away first")
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(unit_text())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(tmp)
+        raise
+
+
+def unit_text():
+    return f"""[Unit]
 Description=Spotify Soloist, the headless player Omaplay plays on
 After=pipewire.service pipewire-pulse.service
 
@@ -846,7 +899,7 @@ RestartPreventExitStatus=10
 
 [Install]
 WantedBy=default.target
-""")
+"""
 
 
 def ensure_soloist():
@@ -908,21 +961,48 @@ def soloist_control(args):
     raise Failure("api", (err or out).strip()[:300])
 
 
+def installed_build():
+    code, out, _ = run_command([soloist_path(), "--version"], timeout=10)
+    return build_epoch(out) if code == 0 else 0
+
+
 def soloist_update():
+    """Installs a newer build from the downloads folder. Without one, opens
+    Spotify's download page so the user can get it."""
     if not os.path.isfile(soloist_path()):
         raise Failure("soloist_missing", "Soloist is not installed")
-    install_soloist()
+    archive = downloaded_archive()
+    if not archive or not install_soloist(archive, newer_than=installed_build()):
+        open_browser(SOLOIST_PAGE)
+        return {"ok": True, "download": True, "archive": archive_name()}
     if systemctl("is-enabled", "--quiet", SOLOIST_UNIT)[0] == 0:
         systemctl("restart", SOLOIST_UNIT)
     return soloist_status()
+
+
+def wait_for_archive():
+    """Opens Spotify's download page and waits for the browser to save the archive."""
+    print(f"Omaplay doesn't download Soloist itself. Spotify's download page is opening:\n"
+          f"download {archive_name()} there.", flush=True)
+    open_browser(SOLOIST_PAGE)
+    print(f"Waiting for it in {downloads_dir()} (10 minutes)...", flush=True)
+    deadline = time.time() + DOWNLOAD_WAIT
+    while time.time() < deadline:
+        archive = downloaded_archive()
+        if archive:
+            return archive
+        time.sleep(2)
+    raise Failure("soloist_archive", f"no {archive_name()} arrived in {downloads_dir()}")
 
 
 def soloist_setup():
     """Interactive, in a terminal: prints for a person, not JSON."""
     print("Spotify Soloist for Omaplay")
     print("By using Soloist you accept Spotify's Terms of Use: https://www.spotify.com/legal/end-user-agreement/\n")
-    print("Downloading Soloist from Spotify...")
-    print(install_soloist(), flush=True)
+    if not os.path.isfile(soloist_path()):
+        archive = downloaded_archive() or wait_for_archive()
+        print(f"Installing from {archive}...")
+        print(install_soloist(archive), flush=True)
     print("\nGenerate an API key at https://developer.spotify.com/dashboard/soloist (needs Premium).", flush=True)
     # Soloist reads the key from this terminal, so it never passes through Omaplay.
     if subprocess.run([soloist_path(), "setup-api-key"], check=False).returncode != 0:

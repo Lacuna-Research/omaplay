@@ -53,6 +53,7 @@
   "error.other": "Chuaigh rud éigin as alt: %1",
   "command.soloist": "Seinnteoir gan chomhéadan: stádas, socrú, nuashonrú",
   "status.soloistMissing": "Níl Soloist suiteáilte. Clóscríobh /soloist setup lena shuiteáil.",
+  "status.soloistDownload": "Ar leathanach Spotify a osclaíodh, íoslódáil %1, ansin clóscríobh /soloist update.",
   "status.soloistStopped": "Tá Soloist suiteáilte ach níl sé ag rith. Tosaíonn sé nuair a sheinneann tú rud éigin.",
   "status.soloistUnpaired": "Tá Soloist %1 ag rith ach níl sé péirithe: i Spotify ar do ghuthán, roghnaigh a ghléas uair amháin.",
   "status.soloistReady": {
@@ -73,7 +74,7 @@
   "error.soloist_down": "Níl Soloist ag rith. Clóscríobh /soloist lena sheiceáil.",
   "error.soloist_pair": "Níl Soloist péirithe: i Spotify ar do ghuthán, roghnaigh a ghléas uair amháin.",
   "error.soloist_missing": "Níl Soloist suiteáilte. Clóscríobh /soloist setup.",
-  "error.soloist_download": "Níorbh fhéidir Soloist a íoslódáil ó Spotify.",
+  "error.soloist_archive": "Níor oibrigh cartlann Soloist i d'fhillteán íoslódálacha. Íoslódáil arís í.",
   "error.soloist_arch": "Níl leagan Soloist ag Spotify don ríomhaire seo.",
   "error.soloist_key": "Níor ghlac Soloist leis an eochair API.",
   "command.cast": "Seinn ar ghléas eile",

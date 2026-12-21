@@ -49,6 +49,7 @@
   "error.other": "問題が発生しました: %1",
   "command.soloist": "ヘッドレスプレーヤー: 状態、セットアップ、更新",
   "status.soloistMissing": "Soloist がインストールされていません。/soloist setup と入力してインストールしてください。",
+  "status.soloistDownload": "開いた Spotify のページで %1 をダウンロードし、/soloist update と入力してください。",
   "status.soloistStopped": "Soloist はインストール済みですが、実行されていません。再生すると起動します。",
   "status.soloistUnpaired": "Soloist %1 は実行中ですがペアリングされていません。スマートフォンの Spotify で、そのデバイスを一度選択してください。",
   "status.soloistReady": {
@@ -61,7 +62,7 @@
   "error.soloist_down": "Soloist が実行されていません。/soloist と入力して確認してください。",
   "error.soloist_pair": "Soloist がペアリングされていません。スマートフォンの Spotify で、そのデバイスを一度選択してください。",
   "error.soloist_missing": "Soloist がインストールされていません。/soloist setup と入力してください。",
-  "error.soloist_download": "Spotify から Soloist をダウンロードできませんでした。",
+  "error.soloist_archive": "ダウンロードフォルダーの Soloist アーカイブが使えませんでした。もう一度ダウンロードしてください。",
   "error.soloist_arch": "このコンピューター向けの Soloist ビルドは Spotify にありません。",
   "error.soloist_key": "Soloist が API キーを受け付けませんでした。",
   "command.cast": "別のデバイスで再生",

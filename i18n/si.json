@@ -50,6 +50,7 @@
   "error.other": "යම් දෝෂයක් සිදු විය: %1",
   "command.soloist": "හෙඩ්ලෙස් ධාවකය: තත්ත්වය, ස්ථාපනය, යාවත්කාලීන කිරීම",
   "status.soloistMissing": "Soloist ස්ථාපනය කර නැත. ස්ථාපනයට /soloist setup ටයිප් කරන්න.",
+  "status.soloistDownload": "විවෘත වූ Spotify පිටුවෙන් %1 බාගන්න, ඉන්පසු /soloist update ටයිප් කරන්න.",
   "status.soloistStopped": "Soloist ස්ථාපනය කර ඇත, නමුත් ක්‍රියාත්මක නොවේ. ඔබ යමක් ධාවනය කරන විට එය ආරම්භ වේ.",
   "status.soloistUnpaired": "Soloist %1 ක්‍රියාත්මක වේ, නමුත් යුගල කර නැත: ඔබේ දුරකථනයේ Spotify හි එහි උපාංගය එක් වරක් තෝරන්න.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist ක්‍රියාත්මක නොවේ. පරීක්ෂා කිරීමට /soloist ටයිප් කරන්න.",
   "error.soloist_pair": "Soloist යුගල කර නැත: ඔබේ දුරකථනයේ Spotify හි එහි උපාංගය එක් වරක් තෝරන්න.",
   "error.soloist_missing": "Soloist ස්ථාපනය කර නැත. /soloist setup ටයිප් කරන්න.",
-  "error.soloist_download": "Spotify වෙතින් Soloist බාගත කළ නොහැකි විය.",
+  "error.soloist_archive": "බාගැනීම් ෆෝල්ඩරයේ ඇති Soloist ලේඛනාගාරය ක්‍රියා කළේ නැත. නැවත බාගන්න.",
   "error.soloist_arch": "Spotify සතුව මෙම පරිගණකයට Soloist අනුවාදයක් නැත.",
   "error.soloist_key": "Soloist API යතුර පිළිගත්තේ නැත.",
   "command.cast": "වෙනත් උපාංගයක ධාවනය කරන්න",

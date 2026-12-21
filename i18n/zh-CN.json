@@ -49,6 +49,7 @@
   "error.other": "出错了：%1",
   "command.soloist": "无界面播放器：状态、安装、更新",
   "status.soloistMissing": "未安装 Soloist。输入 /soloist setup 进行安装。",
+  "status.soloistDownload": "在打开的 Spotify 页面中下载 %1，然后输入 /soloist update。",
   "status.soloistStopped": "Soloist 已安装但未运行。播放内容时会自动启动。",
   "status.soloistUnpaired": "Soloist %1 正在运行但尚未配对：请在手机上的 Spotify 中选择一次它的设备。",
   "status.soloistReady": {
@@ -61,7 +62,7 @@
   "error.soloist_down": "Soloist 未运行。输入 /soloist 进行检查。",
   "error.soloist_pair": "Soloist 尚未配对：请在手机上的 Spotify 中选择一次它的设备。",
   "error.soloist_missing": "未安装 Soloist。请输入 /soloist setup。",
-  "error.soloist_download": "无法从 Spotify 下载 Soloist。",
+  "error.soloist_archive": "下载文件夹中的 Soloist 压缩包无法使用。请重新下载。",
   "error.soloist_arch": "Spotify 没有适用于这台电脑的 Soloist 版本。",
   "error.soloist_key": "Soloist 不接受该 API 密钥。",
   "command.cast": "在其他设备上播放",

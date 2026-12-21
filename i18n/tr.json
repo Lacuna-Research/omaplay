@@ -50,6 +50,7 @@
   "error.other": "Bir sorun oluştu: %1",
   "command.soloist": "Arayüzsüz oynatıcı: durum, kurulum, güncelleme",
   "status.soloistMissing": "Soloist kurulu değil. Kurmak için /soloist setup yaz.",
+  "status.soloistDownload": "Açılan Spotify sayfasından %1 dosyasını indirin, sonra /soloist update yazın.",
   "status.soloistStopped": "Soloist kurulu ama çalışmıyor. Bir şey çaldığında başlar.",
   "status.soloistUnpaired": "Soloist %1 çalışıyor ama eşleşmemiş: telefonundaki Spotify'da cihazını bir kez seç.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist çalışmıyor. Denetlemek için /soloist yaz.",
   "error.soloist_pair": "Soloist eşleşmemiş: telefonundaki Spotify'da cihazını bir kez seç.",
   "error.soloist_missing": "Soloist kurulu değil. /soloist setup yaz.",
-  "error.soloist_download": "Soloist, Spotify'dan indirilemedi.",
+  "error.soloist_archive": "İndirilenler klasöründeki Soloist arşivi çalışmadı. Yeniden indirin.",
   "error.soloist_arch": "Spotify'ın bu bilgisayar için Soloist sürümü yok.",
   "error.soloist_key": "Soloist API anahtarını kabul etmedi.",
   "command.cast": "Başka bir cihazda çal",

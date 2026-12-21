@@ -50,6 +50,7 @@
   "error.other": "Jokin meni pieleen: %1",
   "command.soloist": "Taustasoitin: tila, asennus, päivitys",
   "status.soloistMissing": "Soloistia ei ole asennettu. Asenna se kirjoittamalla /soloist setup.",
+  "status.soloistDownload": "Lataa avautuneelta Spotify-sivulta %1 ja kirjoita sitten /soloist update.",
   "status.soloistStopped": "Soloist on asennettu mutta ei käynnissä. Se käynnistyy, kun soitat jotain.",
   "status.soloistUnpaired": "Soloist %1 on käynnissä mutta ei pariliitetty: valitse sen laite kerran puhelimesi Spotifyssa.",
   "status.soloistReady": {
@@ -64,7 +65,7 @@
   "error.soloist_down": "Soloist ei ole käynnissä. Tarkista se kirjoittamalla /soloist.",
   "error.soloist_pair": "Soloist ei ole pariliitetty: valitse sen laite kerran puhelimesi Spotifyssa.",
   "error.soloist_missing": "Soloistia ei ole asennettu. Kirjoita /soloist setup.",
-  "error.soloist_download": "Soloistia ei voitu ladata Spotifylta.",
+  "error.soloist_archive": "Lataukset-kansion Soloist-arkisto ei toiminut. Lataa se uudelleen.",
   "error.soloist_arch": "Spotifylla ei ole Soloist-versiota tälle tietokoneelle.",
   "error.soloist_key": "Soloist ei hyväksynyt API-avainta.",
   "command.cast": "Soita toisella laitteella",

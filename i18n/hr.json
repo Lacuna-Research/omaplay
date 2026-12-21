@@ -51,6 +51,7 @@
   "error.other": "Nešto je pošlo po zlu: %1",
   "command.soloist": "Player bez sučelja: stanje, postavljanje, ažuriranje",
   "status.soloistMissing": "Soloist nije instaliran. Upiši /soloist setup da ga instaliraš.",
+  "status.soloistDownload": "Na otvorenoj Spotify stranici preuzmite %1, zatim upišite /soloist update.",
   "status.soloistStopped": "Soloist je instaliran, ali ne radi. Pokreće se kad nešto pustiš.",
   "status.soloistUnpaired": "Soloist %1 radi, ali nije uparen: u Spotifyju na telefonu jednom odaberi njegov uređaj.",
   "status.soloistReady": {
@@ -67,7 +68,7 @@
   "error.soloist_down": "Soloist ne radi. Upiši /soloist da provjeriš.",
   "error.soloist_pair": "Soloist nije uparen: u Spotifyju na telefonu jednom odaberi njegov uređaj.",
   "error.soloist_missing": "Soloist nije instaliran. Upiši /soloist setup.",
-  "error.soloist_download": "Soloist se nije mogao preuzeti sa Spotifyja.",
+  "error.soloist_archive": "Arhiva Soloista u mapi preuzimanja nije radila. Preuzmite je ponovno.",
   "error.soloist_arch": "Spotify nema verziju Soloista za ovo računalo.",
   "error.soloist_key": "Soloist nije prihvatio API ključ.",
   "command.cast": "Pusti na drugom uređaju",
