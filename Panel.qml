@@ -154,10 +154,38 @@ Panel {
   }
 
   // Enter opens the item; Shift+Enter, or Enter on a song, plays it.
+  // Opening shows the copy saved last time at once, if there is one.
   function chooseItem(item, playNow) {
     if (item.kind === "track") runHelper(["start", root.browseLevel.context, item.uri])
     else if (playNow) runHelper(["start", item.uri])
-    else runHelper(["open", item.kind, item.id], false, item.kind === "liked" ? strings.t("browse.liked") : item.name)
+    else runHelper(["open", item.kind, item.id, "--cached"], false, item.kind === "liked" ? strings.t("browse.liked") : item.name)
+  }
+
+  function libraryItems(items) {
+    var liked = strings.t("browse.liked")
+    return (Array.isArray(items) ? items : []).map(function(i) {
+      return i.kind === "liked" ? Object.assign({}, i, { name: liked }) : i
+    })
+  }
+
+  // A background load finished: put its items in the level showing context
+  // ("" for the library), keeping the filter and the selected row.
+  function refreshLevel(context, items) {
+    if (!Array.isArray(items)) return
+    var stack = root.browseStack.slice()
+    var at = -1
+    for (var i = 0; i < stack.length; i++) if (stack[i].context === context) at = i
+    if (at < 0) return
+    var current = at === stack.length - 1 && panel.loadedContent
+    var filter = current ? panel.loadedContent.field.text : ""
+    var before = current ? Commands.filterItems(stack[at].items, filter) : []
+    var selected = before.length > 0 ? before[Util.clamp(root.selectedIndex, 0, before.length - 1)].uri : ""
+    stack[at] = Object.assign({}, stack[at], { items: items })
+    root.browseStack = stack
+    if (!current) return
+    var after = Commands.filterItems(items, filter)
+    var found = after.findIndex(function(item) { return item.uri === selected })
+    root.selectedIndex = found >= 0 ? found : Util.clamp(root.selectedIndex, 0, Math.max(0, after.length - 1))
   }
 
   function entityName(entity) {
@@ -326,7 +354,7 @@ Panel {
     if (parsed.kind === "player") { runPlayer(parsed.name, parsed.value); return }
     if (parsed.kind === "browse") {
       root.browseFilter = parsed.filter
-      runHelper(["library"])
+      runHelper(["library", "--cached"])
       return
     }
     if (parsed.kind === "cast") {
@@ -414,6 +442,8 @@ Panel {
     try { result = JSON.parse(String(output || "").trim()) } catch (e) {}
     if (job.serial === -1) {
       if (result && result.ok && job.args[0] === "soloist") applySoloistStatus(result)
+      if (result && result.ok && job.args[0] === "library") refreshLevel("", libraryItems(result.items))
+      if (result && result.ok && job.args[0] === "open") refreshLevel(String(result.context || ""), result.items)
       if (result && result.ok && job.args[0] === "now") {
         var line = result.title ? (result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title) : ""
         root.remoteNow = line !== "" && result.device ? strings.t("nowPlayingOn").arg(line).arg(result.device) : line
@@ -439,15 +469,24 @@ Panel {
       return
     }
     if (command === "play" || command === "start" || command === "repeat" || command === "player" || command === "cast") { done(); return }
+    var cached = job.args.indexOf("--cached") >= 0
+    // The saved copy shows at once while Spotify is asked again quietly;
+    // with none saved yet, the panel waits for Spotify.
+    if (command === "library" && cached && !Array.isArray(result.items)) { runHelper(["library"]); return }
     if (command === "library") {
-      var liked = strings.t("browse.liked")
-      var items = (Array.isArray(result.items) ? result.items : []).map(function(i) {
-        return i.kind === "liked" ? Object.assign({}, i, { name: liked }) : i
-      })
-      enterLevel("", "", items, root.browseFilter)
+      enterLevel("", "", libraryItems(result.items), root.browseFilter)
+      if (cached) runHelper(["library"], true)
       return
     }
-    if (command === "open") { enterLevel(job.title, String(result.context || ""), result.items, ""); return }
+    if (command === "open" && cached && !Array.isArray(result.items)) {
+      runHelper(job.args.slice(0, 3), false, job.title)
+      return
+    }
+    if (command === "open") {
+      enterLevel(job.title, String(result.context || ""), result.items, "")
+      if (cached && !result.fresh) runHelper(job.args.slice(0, 3), true)
+      return
+    }
     if (command === "queue") {
       var queued = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title
       if (panel.loadedContent) panel.loadedContent.field.text = ""

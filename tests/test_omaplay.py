@@ -58,7 +58,8 @@ class TempState(unittest.TestCase):
         self.env = {"XDG_CONFIG_HOME": os.path.join(self.dir.name, "config"),
                     "XDG_STATE_HOME": os.path.join(self.dir.name, "state"),
                     "XDG_DATA_HOME": os.path.join(self.dir.name, "data"),
-                    "XDG_DOWNLOAD_DIR": os.path.join(self.dir.name, "downloads")}
+                    "XDG_DOWNLOAD_DIR": os.path.join(self.dir.name, "downloads"),
+                    "XDG_CACHE_HOME": os.path.join(self.dir.name, "cache")}
         saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in saved.items()])
@@ -587,7 +588,7 @@ class Library(TempState):
         self.api = {
             "/me": (200, {"id": "cody.b"}),
             "/me/playlists": (200, page([
-                {"name": "Road Trip", "id": "pl1", "uri": "spotify:playlist:pl1", "owner": {"display_name": "cody"}},
+                {"name": "Road Trip", "id": "pl1", "uri": "spotify:playlist:pl1", "owner": {"display_name": "cody"}, "snapshot_id": "v1"},
                 {"name": "Broken", "id": "", "uri": "spotify:playlist:"},
             ], omaplay.API + "/me/playlists?limit=50&offset=50", total=51)),
             "/me/playlists@50": (200, page([{"name": "Gym", "id": "pl2", "uri": "spotify:playlist:pl2", "owner": {"display_name": "cody"}}], total=51)),
@@ -649,6 +650,54 @@ class Library(TempState):
         self.fake(held)
         names = [i["name"] for i in omaplay.library()["items"] if i["kind"] == "album"]
         self.assertEqual(names, ["Album 0", "Album 1", "Album 2"])
+
+    def test_the_library_is_saved_and_read_back_without_a_request(self):
+        self.assertEqual(omaplay.library(cached=True), {"ok": True, "items": None})
+        loaded = omaplay.library()["items"]
+        self.calls.clear()
+        self.assertEqual(omaplay.library(cached=True), {"ok": True, "items": loaded})
+        self.assertEqual(self.calls, [])
+        saved = Path(omaplay.cache_dir()) / "library.json"
+        self.assertEqual(saved.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(saved.parent.stat().st_mode & 0o777, 0o700)
+
+    def test_an_album_opened_once_opens_again_without_a_request(self):
+        self.assertIsNone(omaplay.open_item("album", "al1", cached=True)["items"])
+        opened = omaplay.open_item("album", "al1")
+        self.assertEqual(Path(omaplay.cache_dir()).stat().st_mode & 0o777, 0o700)
+        self.calls.clear()
+        again = omaplay.open_item("album", "al1", cached=True)
+        self.assertEqual((again["items"], again["fresh"]), (opened["items"], True))
+        self.assertEqual(self.calls, [])
+
+    def test_a_saved_playlist_is_fresh_only_while_its_snapshot_matches(self):
+        omaplay.library()
+        omaplay.open_item("playlist", "pl1")
+        self.assertTrue(omaplay.open_item("playlist", "pl1", cached=True)["fresh"])
+        self.api["/me/playlists"][1]["items"][0]["snapshot_id"] = "v2"
+        omaplay.library()
+        stale = omaplay.open_item("playlist", "pl1", cached=True)
+        self.assertEqual((len(stale["items"]), stale["fresh"]), (2, False))
+
+    def test_liked_songs_and_artists_are_never_fresh(self):
+        omaplay.open_item("liked", "cody.b")
+        omaplay.open_item("artist", "ar1")
+        self.assertFalse(omaplay.open_item("liked", "cody.b", cached=True)["fresh"])
+        self.assertFalse(omaplay.open_item("artist", "ar1", cached=True)["fresh"])
+
+    def test_only_the_newest_opened_items_are_kept(self):
+        for n in range(omaplay.MAX_CACHED + 5):
+            self.api[f"/albums/x{n}/tracks"] = (200, page([lib_track("Song", "spotify:track:t1")]))
+            omaplay.open_item("album", f"x{n}")
+            os.utime(omaplay.opened_path("album", f"x{n}"), (n, n))
+        kept = os.listdir(os.path.dirname(omaplay.opened_path("album", "x0")))
+        self.assertEqual(len(kept), omaplay.MAX_CACHED)
+        self.assertNotIn("album-x0.json", kept)
+
+    def test_logout_forgets_the_saved_library(self):
+        omaplay.library()
+        omaplay.logout()
+        self.assertFalse(os.path.exists(omaplay.cache_dir()))
 
     def test_next_pages_are_followed_only_on_spotifys_api(self):
         omaplay.library()

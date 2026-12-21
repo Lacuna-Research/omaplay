@@ -13,9 +13,11 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
   omaplay repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
   omaplay queue QUERY         add the best-matching song to the queue
-  omaplay library             Liked Songs, playlists, saved albums and
-                              followed artists, for /browse
-  omaplay open KIND ID        the songs of a playlist, album or Liked Songs
+  omaplay library [--cached]  Liked Songs, playlists, saved albums and
+                              followed artists, for /browse; --cached: the
+                              copy saved last time, without asking Spotify
+  omaplay open KIND ID [--cached]
+                              the songs of a playlist, album or Liked Songs
                               (ID: the user's), or an artist's albums
   omaplay start URI [SONG]    play a song, or an album, playlist, artist or
                               Liked Songs, from SONG if given
@@ -83,6 +85,8 @@ MAX_SECTION = 1000
 MAX_OPENED = 500
 # Pages of one list loading at once; Spotify answers 429 if pushed much harder.
 PAGE_WORKERS = 5
+# Opened playlists, albums and so on kept for /browse, newest first.
+MAX_CACHED = 100
 ITEM_ID = r"[A-Za-z0-9]{1,64}"
 USER_ID = r"[A-Za-z0-9._-]{1,64}"
 TRACK_URI = rf"spotify:track:{ITEM_ID}"
@@ -355,6 +359,8 @@ def logout():
         os.remove(token_path())
     except FileNotFoundError:
         pass
+    # The saved library is the account's, so it goes with the sign-in.
+    shutil.rmtree(cache_dir(), ignore_errors=True)
     return {"ok": True}
 
 
@@ -676,15 +682,62 @@ def entry(kind, item):
     if not re.fullmatch(PLAYABLE_URI, uri) or not re.fullmatch(ITEM_ID, item_id):
         return None
     name, by = describe(kind, item)
-    return {"kind": kind, "id": item_id, "name": name, "by": by, "uri": uri}
+    row = {"kind": kind, "id": item_id, "name": name, "by": by, "uri": uri}
+    if kind == "playlist":
+        # Changes whenever the playlist's songs do, so a saved copy can be checked.
+        row["snapshot"] = str(item.get("snapshot_id", ""))[:100]
+    return row
 
 
 def entries(kind, items):
     return [e for e in (entry(kind, i) for i in items) if e]
 
 
-def library():
-    """Liked Songs, then playlists, saved albums and followed artists."""
+def cache_dir():
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "omaplay")
+
+
+def library_path():
+    return os.path.join(cache_dir(), "library.json")
+
+
+def opened_path(kind, item_id):
+    return os.path.join(cache_dir(), "opened", f"{kind}-{item_id}.json")
+
+
+def read_cache(path):
+    """A saved copy, or None when there is none or it can't be read: the
+    cache only saves time, so a bad one is loaded again, never an error."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return saved if isinstance(saved, dict) and isinstance(saved.get("items"), list) else None
+
+
+def save_opened(kind, item_id, opened):
+    """Saves what an item holds, keeping the MAX_CACHED most recently opened."""
+    path = opened_path(kind, item_id)
+    # makedirs gives only the last folder its mode, so make the parent private first.
+    os.makedirs(cache_dir(), mode=0o700, exist_ok=True)
+    write_private_json(path, opened)
+    folder = os.path.dirname(path)
+    files = [os.path.join(folder, name) for name in os.listdir(folder) if name.endswith(".json")]
+    files.sort(key=lambda f: os.path.getmtime(f), reverse=True)
+    for old in files[MAX_CACHED:]:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(old)
+
+
+def library(cached=False):
+    """Liked Songs, then playlists, saved albums and followed artists. With
+    cached, the copy saved last time, without asking Spotify (items: None
+    when there is none); the panel shows it while the real one loads."""
+    if cached:
+        saved = read_cache(library_path())
+        return {"ok": True, "items": saved["items"] if saved else None}
     token = library_token()
     # The four lists load side by side; saved albums are the slowest, since
     # Spotify sends each with its whole track list.
@@ -700,14 +753,36 @@ def library():
     items += entries("playlist", playlists.result())
     items += entries("album", [i.get("album") for i in albums.result()])
     items += entries("artist", artists.result())
+    write_private_json(library_path(), {"items": items})
     return {"ok": True, "items": items}
 
 
-def open_item(kind, item_id):
+def still_fresh(kind, item_id, saved):
+    """Whether a saved copy is still what Spotify holds: an album's songs never
+    change, and a playlist's change only with its snapshot. Liked Songs and an
+    artist's albums can change unseen."""
+    if kind == "album":
+        return True
+    if kind != "playlist" or not saved.get("snapshot"):
+        return False
+    listed = read_cache(library_path()) or {"items": []}
+    return any(isinstance(i, dict) and i.get("kind") == "playlist" and i.get("id") == item_id
+               and i.get("snapshot") == saved["snapshot"] for i in listed["items"])
+
+
+def open_item(kind, item_id, cached=False):
     """What /browse shows inside an item: the songs of a playlist, album or
-    Liked Songs (item_id is then the user's ID), or an artist's albums."""
+    Liked Songs (item_id is then the user's ID), or an artist's albums. With
+    cached, the copy saved last time (items: None when there is none), and
+    fresh: whether it is surely current, so needs no loading again."""
     if kind not in ("playlist", "album", "artist", "liked") or not re.fullmatch(USER_ID if kind == "liked" else ITEM_ID, item_id or ""):
         raise Failure("usage", "open takes playlist, album, artist or liked, and an ID")
+    if cached:
+        saved = read_cache(opened_path(kind, item_id))
+        if not saved:
+            return {"ok": True, "items": None, "fresh": False}
+        return {"ok": True, "context": str(saved.get("context", "")), "items": saved["items"],
+                "fresh": still_fresh(kind, item_id, saved)}
     token = library_token()
     if kind == "playlist":
         rows = pages(token, API + f"/playlists/{item_id}/items?", MAX_OPENED, 100, refused="closed")
@@ -719,6 +794,12 @@ def open_item(kind, item_id):
     else:
         items = entries("album", pages(token, API + f"/artists/{item_id}/albums?include_groups=album,single", MAX_SECTION, 50))
     context = f"spotify:user:{item_id}:collection" if kind == "liked" else f"spotify:{kind}:{item_id}"
+    saved = {"context": context, "items": items}
+    if kind == "playlist":
+        listed = [i for i in (read_cache(library_path()) or {"items": []})["items"]
+                  if isinstance(i, dict) and i.get("kind") == "playlist" and i.get("id") == item_id]
+        saved["snapshot"] = str(listed[0].get("snapshot", "")) if listed else ""
+    save_opened(kind, item_id, saved)
     return {"ok": True, "context": context, "items": items}
 
 
@@ -1247,10 +1328,10 @@ def run(argv):
         return play(" ".join(args), kind)
     if command == "queue":
         return queue(" ".join(args))
-    if command == "library" and not args:
-        return library()
-    if command == "open" and len(args) == 2:
-        return open_item(*args)
+    if command == "library" and args in ([], ["--cached"]):
+        return library(cached=bool(args))
+    if command == "open" and len(args) in (2, 3) and args[2:] in ([], ["--cached"]):
+        return open_item(args[0], args[1], cached=len(args) == 3)
     if command == "start" and len(args) in (1, 2):
         return start(*args)
     if command == "repeat" and len(args) <= 1:

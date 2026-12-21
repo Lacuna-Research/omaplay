@@ -77,6 +77,14 @@ followed artists. Type to filter; every word must appear in the name or the arti
 - **Shift+Enter** plays the selected item at once.
 - **Backspace** on an empty filter goes back up; **Escape** closes the panel.
 
+`/browse` opens at once from a copy of your library saved last time, and asks Spotify
+again in the background; the list updates in place when the answer comes. Spotify
+offers no list of changes, so the library is read whole each time, but only when you
+open `/browse`. Inside it, albums never change, and a playlist is loaded again only
+when its snapshot (which changes with its songs) does; Liked Songs and an artist's
+albums are checked again each time. The copies are in `~/.cache/omaplay/` (readable
+only by you), with the 100 most recently opened items; `/logout` deletes them.
+
 Music plays where a search would: the device you cast to, else Soloist, else the
 Spotify app. The list holds up to 1000 of each kind, and up to 500 songs inside an
 item. Spotify lets apps open your own and other users' playlists, but not some of
