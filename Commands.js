@@ -29,6 +29,7 @@ var COMMANDS = [
   { name: "album", aliases: [], arg: "required", hint: "…" },
   { name: "artist", aliases: [], arg: "required", hint: "…" },
   { name: "playlist", aliases: [], arg: "required", hint: "…" },
+  { name: "queue", aliases: ["q", "add"], arg: "required", hint: "…" },
   { name: "login", aliases: [], arg: "optional", hint: "client ID" },
   { name: "logout", aliases: [], arg: "none", hint: "" },
   { name: "cast", aliases: ["devices"], arg: "optional", hint: "device" },
@@ -83,6 +84,7 @@ function parse(text) {
     if (arg !== "" && !/^[0-9a-f]{32}$/i.test(arg)) return { kind: "error", key: "error.badClientId", arg: "" }
     return { kind: "helper", args: arg === "" ? ["login"] : ["login", arg.toLowerCase()] }
   }
+  if (name === "queue") return { kind: "helper", args: ["queue", arg.slice(0, MAX_QUERY)] }
   if (name === "logout") return { kind: "helper", args: ["logout"] }
   if (name === "account") return { kind: "helper", args: ["status"] }
   if (name === "vol") {
@@ -147,6 +149,26 @@ function filterDevices(devices, text) {
 }
 
 // Repeat steps off, all, track, as Spotify's own button does.
+// Lines typed before, oldest first, for Up and Down on the field.
+var MAX_HISTORY = 30
+
+function remember(history, line) {
+  var text = squash(line)
+  if (text === "") return history
+  var kept = history.filter(function(h) { return h !== text })
+  kept.push(text)
+  return kept.slice(-MAX_HISTORY)
+}
+
+// index: the entry shown, or -1 for the line being typed. step: -1 is Up
+// (older), 1 is Down (newer). Down past the newest goes back to an empty line.
+function recall(history, index, step) {
+  if (history.length === 0 || (index < 0 && step > 0)) return { index: -1, text: "" }
+  var next = index < 0 ? history.length - 1 : Math.max(0, index + step)
+  if (next >= history.length) return { index: -1, text: "" }
+  return { index: next, text: history[next] }
+}
+
 function nextRepeat(current) {
   if (current === "off") return "context"
   if (current === "context") return "track"
@@ -165,6 +187,8 @@ if (typeof module !== "undefined") {
     complete: complete,
     completeLine: completeLine,
     nextRepeat: nextRepeat,
+    remember: remember,
+    recall: recall,
     filterDevices: filterDevices,
     clampVolume: clampVolume
   }

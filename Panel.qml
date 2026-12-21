@@ -211,6 +211,10 @@ Panel {
   property int selectedIndex: 0
 
   property string castFilter: ""
+  // Lines typed this session; historyIndex is the one shown, -1 while typing.
+  property var history: []
+  property int historyIndex: -1
+  property bool recalling: false
   property int jobSerial: 0
   // Counts openings, so a result that arrives after the panel closed or
   // opened again can tell it is out of date.
@@ -246,7 +250,18 @@ Panel {
 
   // ---- running a line -------------------------------------------------------
 
+  function recall(step) {
+    var r = Commands.recall(root.history, root.historyIndex, step)
+    root.recalling = true
+    root.historyIndex = r.index
+    panel.loadedContent.field.text = r.text
+    panel.loadedContent.field.cursorPosition = r.text.length
+    root.recalling = false
+  }
+
   function submit(text) {
+    root.history = Commands.remember(root.history, text)
+    root.historyIndex = -1
     var options = Commands.complete(text)
     var parsed = Commands.parse(text)
     // "/pa" with the list open means the highlighted command.
@@ -360,11 +375,18 @@ Panel {
 
     var command = job.args[0]
     // Signing in finishes in the browser, often with the panel closed.
+    if (command === "login" && result.dashboard) { report(strings.t("status.makeApp"), false); return }
     if (command === "login") { report(strings.t("status.signedIn"), false, true); return }
     // The panel closed or opened again since this started: closing it or
     // showing a list now would land on what the user is doing next.
     if (!root.opened || job.openedAs !== root.openSerial) return
     if (command === "play" || command === "repeat" || command === "player" || command === "cast") { done(); return }
+    if (command === "queue") {
+      var queued = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title
+      if (panel.loadedContent) panel.loadedContent.field.text = ""
+      report(strings.t("status.queued").arg(queued), false)
+      return
+    }
     if (command === "devices") { showDevices(result.devices, root.castFilter); return }
     if (command === "logout") { report(strings.t("status.signedOut"), false); return }
     if (command === "status") {
@@ -505,7 +527,10 @@ Panel {
           focus: true
           placeholderText: strings.t(root.picking ? "cast.placeholder" : "placeholder")
           foreground: Commons.Color.popups.text
-          onTextChanged: root.selectedIndex = 0
+          onTextChanged: {
+            root.selectedIndex = 0
+            if (!root.recalling) root.historyIndex = -1
+          }
           // Escape leaves the device list first, then the panel.
           Keys.onEscapePressed: root.picking ? root.stopPicking() : root.close()
           Keys.onReturnPressed: scope.choose()
@@ -517,8 +542,16 @@ Panel {
             }
             event.accepted = true
           }
-          Keys.onUpPressed: scope.move(-1)
-          Keys.onDownPressed: scope.move(1)
+          // On an empty line, or while going through them, Up and Down recall
+          // earlier lines; otherwise they move through the list.
+          Keys.onUpPressed: {
+            if (!root.picking && (text === "" || root.historyIndex >= 0)) root.recall(-1)
+            else scope.move(-1)
+          }
+          Keys.onDownPressed: {
+            if (!root.picking && root.historyIndex >= 0) root.recall(1)
+            else scope.move(1)
+          }
           // Alt and Super chords are shortcuts, never text.
           Keys.onPressed: function(event) {
             if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true

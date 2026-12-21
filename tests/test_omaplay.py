@@ -195,6 +195,20 @@ class Tokens(TempState):
         self.fake(lambda *a: self.fail("no request expected"))
         self.assertEqual(omaplay.access_token(), "still-good")
 
+    def test_login_without_a_client_id_opens_the_dashboard(self):
+        opened = []
+        real = omaplay.open_browser
+        omaplay.open_browser = opened.append
+        self.addCleanup(setattr, omaplay, "open_browser", real)
+        self.fake(lambda *a: self.fail("no request expected"))
+        self.assertEqual(omaplay.login(), {"ok": True, "dashboard": True})
+        self.assertEqual(opened, [omaplay.DASHBOARD_URL])
+
+    def test_search_before_any_setup_points_to_login_setup(self):
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.access_token()
+        self.assertEqual(caught.exception.code, "client_id")
+
     def test_bad_client_id_is_refused_and_not_saved(self):
         with self.assertRaises(omaplay.Failure) as caught:
             omaplay.login("not-a-client-id")
@@ -522,6 +536,25 @@ class RemotePlayer(TempState):
         self.assertEqual(omaplay.now(), {"ok": True, "title": "Time", "by": "Pink Floyd", "device": "Living Room", "playing": True})
 
 
+class Queue(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
+
+    def test_queue_adds_the_best_song(self):
+        results = {"tracks": {"items": [track("Black Hole Sun", "Soundgarden", "spotify:track:bhs")]}}
+        self.fake(lambda m, url, f, b: (200, results) if m == "GET" else (204, None))
+        self.assertEqual(omaplay.queue("black hole sun"), {"ok": True, "title": "Black Hole Sun", "by": "Soundgarden"})
+        self.assertEqual(self.calls[-1][:2], ("POST", omaplay.API + "/me/player/queue?uri=spotify%3Atrack%3Abhs"))
+
+    def test_queue_with_nothing_playing_is_a_device_error(self):
+        results = {"tracks": {"items": [track("Rooster", "Alice In Chains", "spotify:track:r")]}}
+        self.fake(lambda m, url, f, b: (200, results) if m == "GET" else (404, {"error": {"status": 404, "message": "x", "reason": "NO_ACTIVE_DEVICE"}}))
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.queue("rooster")
+        self.assertEqual(caught.exception.code, "device")
+
+
 class Hardening(TempState):
     def test_private_writes_leave_no_temp_files_even_when_they_fail(self):
         path = omaplay.token_path()
@@ -587,6 +620,7 @@ class Hardening(TempState):
         self.assertLess(clock[0] - start, 2)
 
     def test_a_token_file_of_the_wrong_shape_means_signed_out(self):
+        omaplay.write_private_json(omaplay.config_path(), {"client_id": CLIENT_ID})
         Path(omaplay.token_path()).parent.mkdir(parents=True)
         Path(omaplay.token_path()).write_text("[1, 2]")
         with self.assertRaises(omaplay.Failure) as caught:
@@ -611,9 +645,9 @@ class Cli(unittest.TestCase):
     def test_status_without_sign_in(self):
         self.assertEqual(self.run_cli("status"), (0, {"ok": True, "clientId": False, "signedIn": False, "daysLeft": 0}))
 
-    def test_play_without_sign_in_reports_login(self):
+    def test_play_before_setup_reports_the_missing_app(self):
         code, out = self.run_cli("play", "anything")
-        self.assertEqual((code, out["ok"], out["error"]), (1, False, "login"))
+        self.assertEqual((code, out["ok"], out["error"]), (1, False, "client_id"))
 
     def test_unknown_command_is_a_usage_error(self):
         code, out = self.run_cli("dance")
