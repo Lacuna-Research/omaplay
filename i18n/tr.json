@@ -74,11 +74,17 @@
   "cast.playing": "Çalıyor",
   "cast.unnamed": "Adsız alıcı (%1)",
   "cast.none": "Spotify hiçbir cihaz görmüyor. Cihazda Spotify'ı aç ya da cihazı uyandır ve yeniden dene.",
+  "browse.placeholder": "Kitaplığın",
+  "browse.liked": "Beğenilen Şarkılar",
+  "browse.empty": "Burada hiçbir şey yok.",
   "status.castUnavailable": "%1 yanıt vermedi, bu yüzden burada çalıyor. Cihaz seçili kalır.",
   "error.api": "Spotify reddetti: %1",
   "error.state": "Omaplay'in kayıtlı oturumu veya ayarları okunamıyor: %1",
   "error.internal": "Omaplay bir hatayla karşılaştı: %1",
   "status.makeApp": "Tarayıcıda bir uygulama oluştur. http://127.0.0.1:8974/callback yönlendirme URI'sini ekle, Web API'yi işaretle, sonra /login ve uygulamanın istemci kimliğini yaz.",
   "command.queue": "Sıradaki olarak bir şarkı ekle",
-  "status.queued": "Sıraya eklendi: %1"
+  "command.browse": "Kitaplığına göz at",
+  "status.queued": "Sıraya eklendi: %1",
+  "error.rescope": "Omaplay’in kitaplığını okuması için bir izin daha gerekiyor: /login yaz.",
+  "error.closed": "Spotify uygulamaların bu çalma listesini açmasına izin vermiyor. Shift+Enter onu çalar."
 }

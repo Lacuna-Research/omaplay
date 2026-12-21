@@ -74,11 +74,17 @@
   "cast.playing": "Spelar",
   "cast.unnamed": "Namnlös mottagare (%1)",
   "cast.none": "Spotify ser inga enheter. Öppna Spotify på enheten, eller väck den, och försök igen.",
+  "browse.placeholder": "Ditt bibliotek",
+  "browse.liked": "Gillade låtar",
+  "browse.empty": "Här finns inget.",
   "status.castUnavailable": "%1 svarade inte, så det spelas här. Enheten förblir vald.",
   "error.api": "Spotify nekade: %1",
   "error.state": "Kan inte läsa Omaplays sparade inloggning eller inställningar: %1",
   "error.internal": "Omaplay stötte på en bugg: %1",
   "status.makeApp": "Skapa en app i webbläsaren. Lägg till redirect URI http://127.0.0.1:8974/callback, kryssa i Web API, skriv sedan /login och appens client ID.",
   "command.queue": "Lägg till en låt att spela härnäst",
-  "status.queued": "Köad: %1"
+  "command.browse": "Bläddra i ditt bibliotek",
+  "status.queued": "Köad: %1",
+  "error.rescope": "Omaplay behöver ytterligare ett tillstånd för att läsa ditt bibliotek: skriv /login.",
+  "error.closed": "Spotify låter inte appar öppna den här spellistan. Shift+Enter spelar upp den."
 }

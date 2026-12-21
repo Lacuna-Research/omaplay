@@ -74,11 +74,17 @@
   "cast.playing": "Mängib",
   "cast.unnamed": "Nimetu vastuvõtja (%1)",
   "cast.none": "Spotify ei näe ühtegi seadet. Ava Spotify seadmes või ärata ta üles üles ja proovi uuesti.",
+  "browse.placeholder": "Sinu meediakogu",
+  "browse.liked": "Meeldinud lood",
+  "browse.empty": "Siin pole midagi.",
   "status.castUnavailable": "%1 ei vastanud, seega esitus käib siin. Seade jääb valituks.",
   "error.api": "Spotify keeldus: %1",
   "error.state": "Omaplay salvestatud sisselogimist või seadeid ei saa lugeda: %1",
   "error.internal": "Omaplay jooksis vea otsa: %1",
   "status.makeApp": "Loo brauseris rakendus. Lisa redirect URI http://127.0.0.1:8974/callback, märgi Web API, siis kirjuta /login ja rakenduse kliendi ID.",
   "command.queue": "Lisa lugu, mis mängib järgmisena",
-  "status.queued": "Lisatud järjekorda: %1"
+  "command.browse": "Sirvi oma meediakogu",
+  "status.queued": "Lisatud järjekorda: %1",
+  "error.rescope": "Omaplay vajab sinu meediakogu lugemiseks veel ühte luba: sisesta /login.",
+  "error.closed": "Spotify ei lase rakendustel seda esitusloendit avada. Shift+Enter esitab selle."
 }

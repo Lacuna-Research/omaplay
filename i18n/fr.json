@@ -77,11 +77,17 @@
   "cast.playing": "En lecture",
   "cast.unnamed": "Récepteur sans nom (%1)",
   "cast.none": "Spotify ne voit aucun appareil. Ouvrez Spotify sur l’appareil, ou réveillez-le, puis réessayez.",
+  "browse.placeholder": "Votre bibliothèque",
+  "browse.liked": "Titres likés",
+  "browse.empty": "Rien ici.",
   "status.castUnavailable": "%1 n’a pas répondu, la lecture se fait donc ici. L’appareil reste sélectionné.",
   "error.api": "Spotify a refusé : %1",
   "error.state": "Impossible de lire la connexion ou les réglages enregistrés d’Omaplay : %1",
   "error.internal": "Omaplay a rencontré un bug : %1",
   "status.makeApp": "Dans le navigateur, créez une app. Ajoutez le redirect URI http://127.0.0.1:8974/callback, cochez Web API, puis tapez /login et le client ID de l’app.",
   "command.queue": "Ajouter un titre à lire ensuite",
-  "status.queued": "Ajouté à la file : %1"
+  "command.browse": "Parcourir votre bibliothèque",
+  "status.queued": "Ajouté à la file : %1",
+  "error.rescope": "Omaplay a besoin d’une autorisation de plus pour lire votre bibliothèque : tapez /login.",
+  "error.closed": "Spotify ne permet pas aux apps d’ouvrir cette playlist. Shift+Enter la lit."
 }

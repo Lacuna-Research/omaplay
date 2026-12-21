@@ -71,11 +71,17 @@
   "cast.playing": "กำลังเล่น",
   "cast.unnamed": "ตัวรับสัญญาณไม่มีชื่อ (%1)",
   "cast.none": "Spotify ไม่เห็นอุปกรณ์ใดเลย เปิด Spotify บนอุปกรณ์หรือปลุกมัน แล้วลองอีกครั้ง",
+  "browse.placeholder": "คลังของคุณ",
+  "browse.liked": "เพลงที่ถูกใจ",
+  "browse.empty": "ไม่มีอะไรที่นี่",
   "status.castUnavailable": "%1 ไม่ตอบสนอง จึงเล่นที่เครื่องนี้ อุปกรณ์ยังคงถูกเลือกไว้",
   "error.api": "Spotify ปฏิเสธ: %1",
   "error.state": "อ่านการลงชื่อเข้าใช้หรือการตั้งค่าที่บันทึกไว้ของ Omaplay ไม่ได้: %1",
   "error.internal": "Omaplay เจอบั๊ก: %1",
   "status.makeApp": "ในเบราว์เซอร์ ให้สร้างแอป เพิ่ม redirect URI เป็น http://127.0.0.1:8974/callback ติ๊ก Web API แล้วพิมพ์ /login ตามด้วย client ID ของแอป",
   "command.queue": "เพิ่มเพลงเพื่อเล่นเป็นเพลงถัดไป",
-  "status.queued": "เพิ่มในคิวแล้ว: %1"
+  "command.browse": "เรียกดูคลังของคุณ",
+  "status.queued": "เพิ่มในคิวแล้ว: %1",
+  "error.rescope": "Omaplay ต้องการสิทธิ์เพิ่มอีกหนึ่งรายการเพื่ออ่านคลังของคุณ: พิมพ์ /login",
+  "error.closed": "Spotify ไม่อนุญาตให้แอปเปิดเพลย์ลิสต์นี้ กด Shift+Enter เพื่อเล่น"
 }

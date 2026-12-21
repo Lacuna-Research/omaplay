@@ -77,11 +77,17 @@
   "cast.playing": "In riproduzione",
   "cast.unnamed": "Ricevitore senza nome (%1)",
   "cast.none": "Spotify non vede dispositivi. Apri Spotify sul dispositivo, o riattivalo, e riprova.",
+  "browse.placeholder": "La tua libreria",
+  "browse.liked": "Brani che ti piacciono",
+  "browse.empty": "Qui non c’è niente.",
   "status.castUnavailable": "%1 non ha risposto, quindi si riproduce qui. Resta il dispositivo scelto.",
   "error.api": "Spotify ha rifiutato: %1",
   "error.state": "Impossibile leggere l’accesso o le impostazioni salvati di Omaplay: %1",
   "error.internal": "Omaplay ha incontrato un bug: %1",
   "status.makeApp": "Nel browser, crea un’app. Aggiungi il redirect URI http://127.0.0.1:8974/callback, spunta Web API, poi scrivi /login e il client ID dell’app.",
   "command.queue": "Aggiungi un brano da riprodurre dopo",
-  "status.queued": "In coda: %1"
+  "command.browse": "Sfoglia la tua libreria",
+  "status.queued": "In coda: %1",
+  "error.rescope": "Omaplay ha bisogno di un altro permesso per leggere la tua libreria: digita /login.",
+  "error.closed": "Spotify non permette alle app di aprire questa playlist. Shift+Enter la riproduce."
 }

@@ -74,11 +74,17 @@
   "cast.playing": "ධාවනය වේ",
   "cast.unnamed": "නම නැති ග්‍රාහකය (%1)",
   "cast.none": "Spotify ට උපාංග නොපෙනේ. උපාංගයේ Spotify විවෘත කරන්න, නැතහොත් එය අවදි කර නැවත උත්සාහ කරන්න.",
+  "browse.placeholder": "ඔබේ පුස්තකාලය",
+  "browse.liked": "කැමති ගීත",
+  "browse.empty": "මෙහි කිසිවක් නැත.",
   "status.castUnavailable": "%1 ප්‍රතිචාර නොදැක්වූ නිසා මෙහි වාදනය වේ. උපාංගය තෝරාගෙනම පවතී.",
   "error.api": "Spotify ප්‍රතික්ෂේප කළා: %1",
   "error.state": "Omaplay හි සුරකින ලද පිවිසුම හෝ සැකසුම් කියවිය නොහැක: %1",
   "error.internal": "Omaplay හි දෝෂයක් ඇති විය: %1",
   "status.makeApp": "බ්‍රවුසරයේ යෙදුමක් සාදන්න. redirect URI http://127.0.0.1:8974/callback එක් කර, Web API ටික් කර, ඉන්පසු /login සහ යෙදුමේ client ID ටයිප් කරන්න.",
   "command.queue": "ඊළඟට ධාවනයට ගීතයක් එක් කරන්න",
-  "status.queued": "පෝලිමට එක් කළා: %1"
+  "command.browse": "ඔබේ පුස්තකාලය බ්‍රවුස් කරන්න",
+  "status.queued": "පෝලිමට එක් කළා: %1",
+  "error.rescope": "ඔබේ පුස්තකාලය කියවීමට Omaplay හට තවත් අවසරයක් අවශ්‍යයි: /login ටයිප් කරන්න.",
+  "error.closed": "Spotify යෙදුම්වලට මෙම ධාවන ලැයිස්තුව විවෘත කිරීමට ඉඩ නොදේ. Shift+Enter එය ධාවනය කරයි."
 }

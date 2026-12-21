@@ -74,11 +74,17 @@
   "cast.playing": "Spilles nå",
   "cast.unnamed": "Mottaker uten navn (%1)",
   "cast.none": "Spotify ser ingen enheter. Åpne Spotify på enheten eller vekk den, og prøv igjen.",
+  "browse.placeholder": "Biblioteket ditt",
+  "browse.liked": "Likte låter",
+  "browse.empty": "Ingenting her.",
   "status.castUnavailable": "%1 svarte ikke, så det spilles her. Enheten forblir valgt.",
   "error.api": "Spotify avviste: %1",
   "error.state": "Kan ikke lese Omaplays lagrede innlogging eller innstillinger: %1",
   "error.internal": "Omaplay traff en feil: %1",
   "status.makeApp": "Opprett en app i nettleseren. Legg til omdirigerings-URI-en http://127.0.0.1:8974/callback, huk av for Web API, og skriv så /login og appens klient-ID.",
   "command.queue": "Legg til en sang som spilles neste",
-  "status.queued": "Lagt i kø: %1"
+  "command.browse": "Bla gjennom biblioteket ditt",
+  "status.queued": "Lagt i kø: %1",
+  "error.rescope": "Omaplay trenger én tillatelse til for å lese biblioteket ditt: skriv /login.",
+  "error.closed": "Spotify lar ikke apper åpne denne spillelisten. Shift+Enter spiller den av."
 }

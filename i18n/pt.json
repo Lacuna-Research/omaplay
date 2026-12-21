@@ -77,11 +77,17 @@
   "cast.playing": "A reproduzir",
   "cast.unnamed": "Recetor sem nome (%1)",
   "cast.none": "O Spotify não vê dispositivos. Abra o Spotify no dispositivo, ou ative-o, e tente novamente.",
+  "browse.placeholder": "A tua biblioteca",
+  "browse.liked": "Músicas Gostadas",
+  "browse.empty": "Não há nada aqui.",
   "status.castUnavailable": "%1 não respondeu, por isso toca aqui. Continua a ser o seu dispositivo.",
   "error.api": "O Spotify recusou: %1",
   "error.state": "Não foi possível ler o início de sessão ou as definições guardadas do Omaplay: %1",
   "error.internal": "O Omaplay encontrou um erro: %1",
   "status.makeApp": "No navegador, crie uma app. Adicione o redirect URI http://127.0.0.1:8974/callback, marque Web API, depois escreva /login e o client ID da app.",
   "command.queue": "Adicionar uma música a seguir",
-  "status.queued": "Na fila: %1"
+  "command.browse": "Explorar a tua biblioteca",
+  "status.queued": "Na fila: %1",
+  "error.rescope": "O Omaplay precisa de mais uma permissão para ler a tua biblioteca: escreve /login.",
+  "error.closed": "O Spotify não permite que as apps abram esta playlist. Shift+Enter reproduz."
 }

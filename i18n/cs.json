@@ -77,11 +77,17 @@
   "cast.playing": "Přehrává se",
   "cast.unnamed": "Přijímač bez názvu (%1)",
   "cast.none": "Spotify nevidí žádná zařízení. Otevřete na zařízení Spotify, nebo ho probuďte, a zkuste to znovu.",
+  "browse.placeholder": "Vaše knihovna",
+  "browse.liked": "Oblíbené skladby",
+  "browse.empty": "Nic tu není.",
   "status.castUnavailable": "%1 neodpovědělo, proto se přehrává tady. Zařízení zůstává vybrané.",
   "error.api": "Spotify odmítlo: %1",
   "error.state": "Nelze načíst uložené přihlášení nebo nastavení Omaplay: %1",
   "error.internal": "Omaplay narazilo na chybu: %1",
   "status.makeApp": "V prohlížeči vytvořte aplikaci. Přidejte redirect URI http://127.0.0.1:8974/callback, zaškrtněte Web API a napište /login a client ID aplikace.",
   "command.queue": "Přidat skladbu, která se přehraje jako další",
-  "status.queued": "Zařazeno do fronty: %1"
+  "command.browse": "Procházet knihovnu",
+  "status.queued": "Zařazeno do fronty: %1",
+  "error.rescope": "Omaplay potřebuje ke čtení vaší knihovny další oprávnění: zadejte /login.",
+  "error.closed": "Spotify aplikacím neumožňuje otevřít tento playlist. Shift+Enter ho přehraje."
 }

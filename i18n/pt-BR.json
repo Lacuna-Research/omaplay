@@ -77,11 +77,17 @@
   "cast.playing": "Tocando",
   "cast.unnamed": "Receptor sem nome (%1)",
   "cast.none": "O Spotify não vê nenhum dispositivo. Abra o Spotify no dispositivo, ou ative-o, e tente de novo.",
+  "browse.placeholder": "Sua biblioteca",
+  "browse.liked": "Músicas Curtidas",
+  "browse.empty": "Não há nada aqui.",
   "status.castUnavailable": "%1 não respondeu, então toca aqui. Continua sendo seu dispositivo.",
   "error.api": "O Spotify recusou: %1",
   "error.state": "Não foi possível ler o login ou as configurações salvas do Omaplay: %1",
   "error.internal": "O Omaplay encontrou um bug: %1",
   "status.makeApp": "No navegador, crie um app. Adicione o redirect URI http://127.0.0.1:8974/callback, marque Web API, depois digite /login e o client ID do app.",
   "command.queue": "Adicionar uma música para tocar em seguida",
-  "status.queued": "Na fila: %1"
+  "command.browse": "Navegar pela sua biblioteca",
+  "status.queued": "Na fila: %1",
+  "error.rescope": "O Omaplay precisa de mais uma permissão para ler sua biblioteca: digite /login.",
+  "error.closed": "O Spotify não deixa apps abrirem esta playlist. Shift+Enter a reproduz."
 }

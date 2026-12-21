@@ -74,11 +74,17 @@
   "cast.playing": "Afspiller",
   "cast.unnamed": "Navnløs modtager (%1)",
   "cast.none": "Spotify kan ikke se nogen enheder. Åbn Spotify på enheden, eller væk den, og prøv igen.",
+  "browse.placeholder": "Dit bibliotek",
+  "browse.liked": "Likede sange",
+  "browse.empty": "Der er intet her.",
   "status.castUnavailable": "%1 svarede ikke, så det afspilles her. Enheden forbliver valgt.",
   "error.api": "Spotify afviste: %1",
   "error.state": "Kan ikke læse Omaplays gemte login eller indstillinger: %1",
   "error.internal": "Omaplay ramte en fejl: %1",
   "status.makeApp": "Opret en app i browseren. Tilføj redirect URI'en http://127.0.0.1:8974/callback, sæt kryds ved Web API, og skriv derefter /login og appens client ID.",
   "command.queue": "Føj en sang til næste i køen",
-  "status.queued": "Sat i kø: %1"
+  "command.browse": "Gennemse dit bibliotek",
+  "status.queued": "Sat i kø: %1",
+  "error.rescope": "Omaplay mangler en tilladelse mere for at læse dit bibliotek: skriv /login.",
+  "error.closed": "Spotify lader ikke apps åbne denne playliste. Shift+Enter afspiller den."
 }

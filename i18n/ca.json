@@ -77,11 +77,17 @@
   "cast.playing": "Reproduint",
   "cast.unnamed": "Receptor sense nom (%1)",
   "cast.none": "Spotify no veu cap dispositiu. Obre Spotify al dispositiu, o desperta’l, i torna-ho a provar.",
+  "browse.placeholder": "La teva biblioteca",
+  "browse.liked": "Cançons que t’agraden",
+  "browse.empty": "Aquí no hi ha res.",
   "status.castUnavailable": "%1 no ha respost, així que es reprodueix aquí. Continua sent el teu dispositiu.",
   "error.api": "Spotify ha refusat: %1",
   "error.state": "No es pot llegir la sessió o la configuració desada d’Omaplay: %1",
   "error.internal": "Omaplay ha trobat un error: %1",
   "status.makeApp": "Al navegador, crea una app. Afegeix el redirect URI http://127.0.0.1:8974/callback, marca Web API, i escriu /login i el client ID de l’app.",
   "command.queue": "Afegeix una cançó per reproduir després",
-  "status.queued": "A la cua: %1"
+  "command.browse": "Explora la teva biblioteca",
+  "status.queued": "A la cua: %1",
+  "error.rescope": "Omaplay necessita un permís més per llegir la teva biblioteca: escriu /login.",
+  "error.closed": "Spotify no deixa que les aplicacions obrin aquesta llista. Shift+Enter la reprodueix."
 }

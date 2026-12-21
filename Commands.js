@@ -8,6 +8,7 @@
 //   { kind: "helper", args }                  runs bin/omaplay with args
 //   { kind: "setup" }                         opens Soloist's setup in a terminal
 //   { kind: "cast", filter }                  lists devices to move playback to
+//   { kind: "browse", filter }                lists the library to open or play
 //   { kind: "error", key, arg }               key names an i18n message
 
 var MAX_QUERY = 200
@@ -30,6 +31,7 @@ var COMMANDS = [
   { name: "artist", aliases: [], arg: "required", hint: "…" },
   { name: "playlist", aliases: [], arg: "required", hint: "…" },
   { name: "queue", aliases: ["q", "add"], arg: "required", hint: "…" },
+  { name: "browse", aliases: ["library", "lib"], arg: "optional", hint: "…" },
   { name: "login", aliases: [], arg: "optional", hint: "client ID" },
   { name: "logout", aliases: [], arg: "none", hint: "" },
   { name: "cast", aliases: ["devices"], arg: "optional", hint: "device" },
@@ -105,6 +107,7 @@ function parse(text) {
     return { kind: "player", name: "repeat", value: mode }
   }
   if (name === "cast") return { kind: "cast", filter: arg }
+  if (name === "browse") return { kind: "browse", filter: arg }
   if (name === "soloist") {
     var action = arg.toLowerCase()
     if (action === "") return { kind: "helper", args: ["soloist", "status"] }
@@ -146,6 +149,20 @@ function filterDevices(devices, text) {
     return wanted === "" || String(d.name || "").toLowerCase().indexOf(wanted) >= 0
       || String(d.code || "").toLowerCase().indexOf(wanted) >= 0
   })
+}
+
+// The library rows whose name or artist holds every word typed.
+function filterItems(items, text) {
+  var wanted = squash(text).toLowerCase().split(" ").filter(function(w) { return w !== "" })
+  return items.filter(function(item) {
+    var haystack = (String(item.name || "") + " " + String(item.by || "")).toLowerCase()
+    return wanted.every(function(w) { return haystack.indexOf(w) >= 0 })
+  })
+}
+
+// The first of size rows to show from count, so the selected one stays in view.
+function windowStart(count, selected, size) {
+  return Math.max(0, Math.min(selected - Math.floor(size / 2), count - size))
 }
 
 // Repeat steps off, all, track, as Spotify's own button does.
@@ -190,6 +207,8 @@ if (typeof module !== "undefined") {
     remember: remember,
     recall: recall,
     filterDevices: filterDevices,
+    filterItems: filterItems,
+    windowStart: windowStart,
     clampVolume: clampVolume
   }
 }

@@ -74,11 +74,17 @@
   "cast.playing": "Läuft",
   "cast.unnamed": "Unbenannter Empfänger (%1)",
   "cast.none": "Spotify sieht keine Geräte. Öffne Spotify auf dem Gerät oder wecke es auf und versuche es erneut.",
+  "browse.placeholder": "Deine Bibliothek",
+  "browse.liked": "Lieblingssongs",
+  "browse.empty": "Hier ist nichts.",
   "status.castUnavailable": "%1 hat nicht geantwortet, daher läuft es hier. Das Gerät bleibt ausgewählt.",
   "error.api": "Spotify hat abgelehnt: %1",
   "error.state": "Die gespeicherte Anmeldung oder die Einstellungen von Omaplay sind nicht lesbar: %1",
   "error.internal": "Omaplay hat einen Fehler: %1",
   "status.makeApp": "Erstelle im Browser eine App. Füge die Redirect-URI http://127.0.0.1:8974/callback hinzu, hake Web API an, gib dann /login und die Client-ID der App ein.",
   "command.queue": "Einen Song als Nächstes einreihen",
-  "status.queued": "In der Warteschlange: %1"
+  "command.browse": "Bibliothek durchsuchen",
+  "status.queued": "In der Warteschlange: %1",
+  "error.rescope": "Omaplay braucht noch eine Berechtigung, um deine Bibliothek zu lesen: gib /login ein.",
+  "error.closed": "Spotify erlaubt Apps nicht, diese Playlist zu öffnen. Shift+Enter spielt sie ab."
 }

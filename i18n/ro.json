@@ -77,11 +77,17 @@
   "cast.playing": "Se redă",
   "cast.unnamed": "Receptor fără nume (%1)",
   "cast.none": "Spotify nu vede dispozitive. Deschide Spotify pe dispozitiv, sau trezește-l, și încearcă din nou.",
+  "browse.placeholder": "Biblioteca ta",
+  "browse.liked": "Melodii apreciate",
+  "browse.empty": "Nu e nimic aici.",
   "status.castUnavailable": "%1 nu a răspuns, așa că se redă aici. Dispozitivul rămâne ales.",
   "error.api": "Spotify a refuzat: %1",
   "error.state": "Nu se pot citi conectarea sau setările salvate ale Omaplay: %1",
   "error.internal": "Omaplay a întâmpinat o eroare: %1",
   "status.makeApp": "În browser, creează o aplicație. Adaugă redirect URI http://127.0.0.1:8974/callback, bifează Web API, apoi scrie /login și client ID-ul aplicației.",
   "command.queue": "Adaugă o melodie ca următoare",
-  "status.queued": "În coadă: %1"
+  "command.browse": "Răsfoiește biblioteca ta",
+  "status.queued": "În coadă: %1",
+  "error.rescope": "Omaplay mai are nevoie de o permisiune pentru a-ți citi biblioteca: tastează /login.",
+  "error.closed": "Spotify nu permite aplicațiilor să deschidă această listă. Shift+Enter o redă."
 }

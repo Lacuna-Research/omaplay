@@ -74,11 +74,17 @@
   "cast.playing": "Speelt af",
   "cast.unnamed": "Naamloze ontvanger (%1)",
   "cast.none": "Spotify ziet geen apparaten. Open Spotify op het apparaat, of maak het wakker, en probeer opnieuw.",
+  "browse.placeholder": "Je bibliotheek",
+  "browse.liked": "Leuk gevonden nummers",
+  "browse.empty": "Hier staat niets.",
   "status.castUnavailable": "%1 reageerde niet, dus het speelt hier. Het apparaat blijft gekozen.",
   "error.api": "Spotify weigerde: %1",
   "error.state": "Kan de opgeslagen inlog of instellingen van Omaplay niet lezen: %1",
   "error.internal": "Omaplay kreeg een bug: %1",
   "status.makeApp": "Maak in de browser een app. Voeg de redirect URI http://127.0.0.1:8974/callback toe, vink Web API aan, typ dan /login en het client ID van de app.",
   "command.queue": "Een nummer toevoegen om straks af te spelen",
-  "status.queued": "In de wachtrij: %1"
+  "command.browse": "Je bibliotheek bekijken",
+  "status.queued": "In de wachtrij: %1",
+  "error.rescope": "Omaplay heeft nog één toestemming nodig om je bibliotheek te lezen: typ /login.",
+  "error.closed": "Spotify laat apps deze afspeellijst niet openen. Shift+Enter speelt hem af."
 }

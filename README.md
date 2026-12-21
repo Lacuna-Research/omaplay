@@ -27,6 +27,7 @@ Soloist, Omaplay drives the Spotify app instead.
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
 | `/queue` *text* (`/q`) | Add the best-matching song to play next |
+| `/browse`, `/browse alice` (`/library`) | Browse your playlists, albums, Liked Songs and artists |
 | `/cast`, `/cast living room` | Move playback to another Spotify Connect device, and keep playing there |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
 | `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
@@ -65,6 +66,24 @@ The device you cast to stays your player: new songs and `/play` go to it, even a
 playback stops. When it doesn't answer, because it is off or asleep, the song plays
 here and a notification says so; it stays chosen for next time. To go back to
 Soloist, cast to Soloist.
+
+## Browse
+
+`/browse` lists your library: Liked Songs, then your playlists, saved albums and
+followed artists. Type to filter; every word must appear in the name or the artist.
+
+- **Enter** opens the selected item: a playlist, album or Liked Songs shows its songs,
+  an artist their albums. Enter on a song plays from that song on.
+- **Shift+Enter** plays the selected item at once.
+- **Backspace** on an empty filter goes back up; **Escape** closes the panel.
+
+Music plays where a search would: the device you cast to, else Soloist, else the
+Spotify app. The list holds up to 1000 of each kind, and up to 500 songs inside an
+item. Spotify lets apps open your own and other users' playlists, but not some of
+its own; Shift+Enter still plays those.
+
+Browsing needs permission to read your library, which sign-ins from before Omaplay
+1.1 lack. `/browse` says so: type `/login` once more and approve in the browser.
 
 ## Install
 

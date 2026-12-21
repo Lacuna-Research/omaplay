@@ -74,11 +74,17 @@
   "cast.playing": "Í spilun",
   "cast.unnamed": "Ónefndur móttakari (%1)",
   "cast.none": "Spotify sér engin tæki. Opnaðu Spotify á tækinu, eða vektu það, og reyndu aftur.",
+  "browse.placeholder": "Safnið þitt",
+  "browse.liked": "Lög sem þér líkar",
+  "browse.empty": "Ekkert hér.",
   "status.castUnavailable": "%1 svaraði ekki, svo spilað er hér. Tækið er áfram valið.",
   "error.api": "Spotify hafnaði: %1",
   "error.state": "Get ekki lesið vistaða innskráningu eða stillingar Omaplay: %1",
   "error.internal": "Villa kom upp í Omaplay: %1",
   "status.makeApp": "Búðu til forrit í vafranum. Bættu við endurvísunarslóðinni http://127.0.0.1:8974/callback, hakaðu við Web API, skrifaðu svo /login og client ID forritsins.",
   "command.queue": "Bæta lagi við sem næsta lag",
-  "status.queued": "Í biðröð: %1"
+  "command.browse": "Skoða safnið þitt",
+  "status.queued": "Í biðröð: %1",
+  "error.rescope": "Omaplay þarf eitt leyfi í viðbót til að lesa safnið þitt: sláðu inn /login.",
+  "error.closed": "Spotify leyfir forritum ekki að opna þennan spilunarlista. Shift+Enter spilar hann."
 }

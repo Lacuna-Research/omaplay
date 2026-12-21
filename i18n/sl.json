@@ -80,11 +80,17 @@
   "cast.playing": "Predvaja se",
   "cast.unnamed": "Sprejemnik brez imena (%1)",
   "cast.none": "Spotify ne vidi nobene naprave. Odpri Spotify na napravi ali jo prebudi in poskusi znova.",
+  "browse.placeholder": "Tvoja knjižnica",
+  "browse.liked": "Všečkane pesmi",
+  "browse.empty": "Tu ni ničesar.",
   "status.castUnavailable": "%1 se ni odzval, zato se predvaja tukaj. Naprava ostane izbrana.",
   "error.api": "Spotify je zavrnil: %1",
   "error.state": "Shranjene prijave ali nastavitev Omaplaya ni mogoče prebrati: %1",
   "error.internal": "Omaplay je naletel na napako: %1",
   "status.makeApp": "V brskalniku ustvari aplikacijo. Dodaj redirect URI http://127.0.0.1:8974/callback, označi Web API, nato vnesi /login in ID odjemalca aplikacije.",
   "command.queue": "Dodaj skladbo za naslednje predvajanje",
-  "status.queued": "Dodano v vrsto: %1"
+  "command.browse": "Prebrskaj svojo knjižnico",
+  "status.queued": "Dodano v vrsto: %1",
+  "error.rescope": "Omaplay potrebuje še eno dovoljenje za branje tvoje knjižnice: vnesi /login.",
+  "error.closed": "Spotify aplikacijam ne dovoli odpreti tega seznama predvajanja. Shift+Enter ga predvaja."
 }
