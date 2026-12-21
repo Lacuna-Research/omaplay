@@ -1,6 +1,6 @@
 # Omaplay
 
-Spotify from the keyboard, for the Omarchy bar. Press a key, type one line, press
+Spotify from the keyboard, for the Omarchy bar. Press a key, type one line, and press
 Return:
 
 ```
@@ -26,12 +26,17 @@ Soloist, Omaplay drives the Spotify app instead.
 | `/repeat`, `/repeat off \| all \| track` | Repeat; with no word it steps off → all → track |
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
+| `/queue` *text* (`/q`) | Add the best-matching song to play next |
 | `/cast`, `/cast living room` | Move playback to another Spotify Connect device |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
 | `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
 
-Type `/` for the list. Up and Down pick a command, Tab completes it, Escape closes.
-Middle-click the icon to play or pause.
+Type `/` for the list. Up and Down pick a command, Tab completes it, and Escape
+closes. On an empty line, Up recalls what you typed earlier. Middle-click the icon to
+play or pause.
+
+Omaplay follows the language picked in Omarchy's settings, in all 50 of Omarchy's
+languages. The translations were made by machine; corrections are welcome.
 
 ## Which player it uses
 
@@ -57,30 +62,36 @@ to make it appear. Google Cast and AirPlay are not Spotify Connect and don't sho
 
 ## Install
 
-1. Clone the repo and link it into Omarchy's plugin folder:
+```bash
+omarchy plugin add https://github.com/Lacuna-Research/omaplay --enable
+```
 
-   ```bash
-   git clone https://github.com/Lacuna-Research/omaplay ~/dev/omarchy-plugins/omaplay
-   ln -s ~/dev/omarchy-plugins/omaplay ~/.config/omarchy/plugins/lacuna.omaplay
-   omarchy bar put lacuna.omaplay --section right
-   ```
+Then bind a key to open it. Add this line to `~/.config/hypr/bindings.lua`:
 
-2. Bind a key to open it. In `~/.config/hypr/bindings.lua`:
+```lua
+o.rebind("SUPER + SHIFT + S", "Omaplay", { panel = "lacuna.omaplay" })
+```
 
-   ```lua
-   o.rebind("SUPER + SHIFT + S", "Omaplay", { panel = "lacuna.omaplay" })
-   ```
+The line uses `rebind` because Omarchy binds Super+Shift+S to Google Maps. To keep
+that, pick a free key and use `o.bind` instead.
 
-   `rebind` because Omarchy binds Super+Shift+S to Google Maps. Any free key works
-   with `o.bind`.
+Omaplay needs:
+
+- a Spotify Premium account;
+- your own Spotify developer app, made once (see below);
+- Python 3.12 or newer, `xdg-open` and `notify-send`. All three come with Omarchy.
+
+Soloist, the player that lets the Spotify app stay closed, is optional. Without it,
+Omaplay controls the Spotify app.
 
 ## Sign in to Spotify
 
 Search needs your own Spotify app, because Spotify gives each developer their own
 quota. You need a Spotify Premium account.
 
-1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard)
-   and create an app. Any name works.
+1. Type `/login`. It opens the
+   [Spotify developer dashboard](https://developer.spotify.com/dashboard). Create an
+   app there. Any name works that doesn't include "Spotify".
 2. Under **Redirect URIs**, add `http://127.0.0.1:8974/callback`.
 3. Under **APIs used**, tick **Web API**. Save.
 4. Copy the app's **Client ID**. In Omaplay, type `/login <client ID>`.
@@ -113,15 +124,33 @@ asking.
 Soloist's files: the program in `~/.local/share/omaplay/soloist/`, its key and pairing
 in `~/.local/share/soloist/`, the service in
 `~/.config/systemd/user/omaplay-soloist.service`. To remove it:
-`systemctl --user disable --now omaplay-soloist`, then trash those three.
+`systemctl --user disable --now omaplay-soloist`, trash those three, then run
+`systemctl --user daemon-reload`.
+
+## Remove
+
+1. Type `/logout` to delete the sign-in.
+2. If you set up Soloist, remove it as described above.
+3. Remove the plugin, then trash its settings:
+
+   ```bash
+   omarchy plugin remove lacuna.omaplay
+   trash ~/.config/omaplay ~/.local/state/omaplay
+   ```
+
+4. Delete the key binding line from `~/.config/hypr/bindings.lua`.
+5. Optionally, delete your app in the
+   [Spotify developer dashboard](https://developer.spotify.com/dashboard).
 
 ## How search picks a match
 
 Omaplay asks Spotify for the top five tracks, albums, artists and playlists, then
 scores each by how many of your words its title and artist cover. Title words you
-did not type count a little against it. An artist whose name is your whole query
-wins, so `alice in chains` plays the artist and `alice in chains unplugged` plays the
-album. Albums, artists and playlists play from the start; a single track plays, and
+did not type count a little against it, but an edition such as "(2022 Remaster)"
+doesn't. Spotify's top artist wins when its name is your whole query, so
+`alice in chains` plays the artist and `alice in chains unplugged` plays the album.
+On a tie, a song beats an album of the same name. A word that is both, such as
+`nevermind`, can go either way: add the artist, or use `/album`. Albums, artists and playlists play from the start; a single track plays, and
 Spotify carries on with similar songs.
 
 Without Soloist, it plays on the device Spotify is already using. If none is active,
@@ -136,6 +165,12 @@ omarchy plugin validate .
 omarchy agent look plugin .
 ```
 
-`bin/omaplay` is the only part that talks to the network or runs Soloist. It uses Python's standard
-library, so there is nothing to install. The panel runs it with an argument list,
-never through a shell.
+`bin/omaplay` is the only part that talks to the network or runs Soloist. It uses
+Python's standard library, so there is nothing to install. The panel runs it with an
+argument list. The one exception is `/soloist setup`, which runs it in a terminal
+through Omarchy's terminal launcher, with the path quoted.
+
+## License
+
+MIT. Omaplay is not affiliated with or endorsed by Spotify. Spotify and Soloist are
+trademarks of Spotify AB.
