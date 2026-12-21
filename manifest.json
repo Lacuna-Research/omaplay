@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lacuna.omaplay",
   "name": "Omaplay",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "author": "Lacuna Research",
   "description": "Spotify from the keyboard: one line to type a command or what to play.",
   "kinds": [
@@ -23,5 +23,6 @@
     "allowMultiple": false,
     "defaultSection": "right"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/Lacuna-Research/omaplay"
 }

@@ -1,43 +1,30 @@
 # Roadmap
 
-Open items for Omaplay, as of 0.3.0.
+Open items for Omaplay, as of 1.0.0.
 
 ## Check what is left untested
 
-Verified on 2026-12-21 on lennarchy, with the Spotify app closed: sign-in, search
-and typed search on Soloist; `/vol` (absolute and relative), `/mute` (both ways),
-`/next`, `/prev`, `/pause`, `/play`, `/toggle`, `/shuffle`, `/repeat` (full cycle);
-`/soloist`; and the live now-playing line. Not yet checked:
+Checked by hand on 2026-12-21, with the Spotify app closed:
+- sign-in, search and typed search on Soloist;
+- every player command;
+- `/cast` to Soloist and to a receiver, and control of the receiver;
+- `/soloist`, the now-playing line, and Up for history.
+
+Not yet checked by hand:
 
 - with the Spotify app playing and Soloist idle, player commands go to the app,
 - a middle click on the icon plays and pauses,
+- `/queue` on Soloist and on a receiver,
+- `/login` with no client ID opens the dashboard (a fresh install),
 - after a logout and login, the service starts Soloist and the pairing holds.
-
-`/cast` to a receiver and control of it through the Web API were confirmed by hand
-on 2026-12-21.
-
-Search picks the right result for the 12 queries in the ranking tests' history
-(albums, songs, artists, "artist + album"). A bare word that is both a song and an
-album, such as `nevermind`, stays ambiguous: add the artist, or use `/album`.
 
 ## More commands
 
-Each is one Web API call on top of the sign-in. Add them when you miss them:
-
 - `/like`: save the playing track (`PUT /me/library`, scope `user-library-modify`).
-- `/queue <text>`: add the best track to the queue (`POST /me/player/queue`).
-- History: Up on an empty line recalls earlier lines.
-
-A new scope means signing in again once.
+  A new scope means every user signs in again once.
 
 ## Translations
 
-`i18n/` has only `en.json`. Add a catalog per language, named by Omarchy's language
-codes (`$OMARCHY_PATH/default/i18n/locales.json` lists all 50). Keep the `%1`
-placeholders, the command names and the redirect URI as they are.
-
-## Publish
-
-Before listing it on omarchyplugins.com: check that `omarchy plugin add` keeps
-`bin/omaplay` executable, add a screenshot, and check the name and icon against
-Spotify's [Developer Terms](https://developer.spotify.com/terms).
+`i18n/` has all 50 Omarchy languages, written by machine. Corrections from native
+speakers are welcome; `node --test tests/` checks a catalog's keys, placeholders,
+plural forms and the commands it must keep.
