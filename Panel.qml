@@ -243,8 +243,9 @@ Panel {
     soloistArtist = ""
   }
 
-  // Runs only while Soloist is installed. It ends when Soloist stops; it is
-  // tried again after a wait that doubles up to a minute.
+  // Runs only while Soloist is installed. It ends when Soloist stops; after a
+  // wait that doubles up to a minute, Omaplay looks for soloist on PATH again,
+  // since the user may have moved or replaced it, and starts it from there.
   Process {
     id: trace
     command: [root.soloistBinary, "ctl", "trace"]
@@ -262,12 +263,13 @@ Panel {
 
   Timer {
     id: traceRetry
-    onTriggered: if (root.soloistBinary !== "") trace.running = true
+    onTriggered: root.runHelper(["soloist", "status"], true)
   }
 
   function applySoloistStatus(result) {
     root.soloistBinary = result.installed ? String(result.binary || "") : ""
     root.soloistExpires = Number(result.expires) || 0
+    if (root.soloistBinary !== "" && !trace.running) trace.running = true
   }
 
   // Whole days until Spotify retires the installed build; -1 without one.
@@ -502,7 +504,7 @@ Panel {
     }
     if (command === "soloist" && job.args[1] === "ctl") { done(); return }
     if (command === "soloist" && result.download) {
-      report(strings.t("status.soloistDownload").arg(String(result.archive || "")), false)
+      report(strings.t("status.soloistDownload").arg(String(result.binary || "")), false)
       return
     }
     if (command === "soloist") {
