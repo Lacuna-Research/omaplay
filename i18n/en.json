@@ -36,7 +36,7 @@
   "error.unsupported": "Spotify doesn't allow that from outside the app.",
   "error.helper": "The Omaplay helper gave no answer.",
   "error.login": "Sign in first: type /login.",
-  "error.client_id": "To sign in, make an app at developer.spotify.com/dashboard with redirect URI http://127.0.0.1:8974/callback and the Web API, then type /login and its client ID.",
+  "error.client_id": "Omaplay isn't connected to Spotify yet: type /login.",
   "error.premium": "Spotify allows this only with Premium.",
   "error.device": "Nothing is playing on any device. Type something to play, or /cast.",
   "error.notfound": "Nothing on Spotify matches that.",
@@ -75,5 +75,8 @@
   "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again.",
   "error.api": "Spotify refused: %1",
   "error.state": "Can't read Omaplay's saved sign-in or settings: %1",
-  "error.internal": "Omaplay hit a bug: %1"
+  "error.internal": "Omaplay hit a bug: %1",
+  "status.makeApp": "In the browser, create an app. Add the redirect URI http://127.0.0.1:8974/callback, tick Web API, then type /login and the app's client ID.",
+  "command.queue": "Add a song to play next",
+  "status.queued": "Queued: %1"
 }

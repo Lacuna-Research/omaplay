@@ -12,6 +12,7 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
                               T: track, album, artist or playlist
   omaplay repeat [MODE]       set repeat to off, context or track; with no
                               mode, step off -> context -> track -> off
+  omaplay queue QUERY         add the best-matching song to the queue
   omaplay devices             the Spotify Connect devices to cast to
   omaplay cast DEVICE_ID      move playback to that device and play
   omaplay player CMD [ARG]    control whatever device is playing: play,
@@ -58,6 +59,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.spotify.com/v1"
+DASHBOARD_URL = "https://developer.spotify.com/dashboard"
 AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 REDIRECT_PORT = 8974
@@ -293,7 +295,9 @@ def login(new_client_id=""):
         write_private_json(config_path(), {"client_id": new_client_id})
     cid = client_id()
     if not cid:
-        raise Failure("client_id", "no client ID saved yet")
+        # The first step is making an app on Spotify's dashboard: open it.
+        open_browser(DASHBOARD_URL)
+        return {"ok": True, "dashboard": True}
     verifier, challenge = pkce_pair()
     state = secrets.token_urlsafe(16)
     code = wait_for_code(state, AUTHORIZE_URL + "?" + urllib.parse.urlencode({
@@ -335,7 +339,7 @@ def access_token():
 def refreshed_token():
     token = read_json(token_path())
     if not isinstance(token, dict) or not token.get("refresh_token"):
-        raise Failure("login", "not signed in")
+        raise Failure("login" if client_id() else "client_id", "not signed in")
     if token.get("expires_at", 0) > time.time():
         return token["access_token"]
     status, payload = request("POST", TOKEN_URL, form={
@@ -522,6 +526,24 @@ def play(query, kind=""):
     if status not in (200, 202, 204):
         raise api_error(status, payload)
     return dict(result, player="app")
+
+
+def queue(query):
+    """Adds the best-matching song to the queue of whatever device plays."""
+    query = " ".join(query.split())[:MAX_QUERY]
+    if not query:
+        raise Failure("empty", "nothing to search for")
+    token = access_token()
+    match = best_match(search(token, query, ("track",)), query, ("track",))
+    if not match:
+        raise Failure("notfound", query)
+    _, item = match
+    title, by = describe("track", item)
+    url = API + "/me/player/queue?" + urllib.parse.urlencode({"uri": item["uri"]})
+    status, payload = request("POST", url, token=token)
+    if status not in (200, 202, 204):
+        raise api_error(status, payload)
+    return {"ok": True, "title": title, "by": by}
 
 
 REPEAT_CYCLE = {"off": "context", "context": "track", "track": "off"}
@@ -940,6 +962,8 @@ def run(argv):
         if len(args) >= 2 and args[0] == "--type":
             kind, args = args[1], args[2:]
         return play(" ".join(args), kind)
+    if command == "queue":
+        return queue(" ".join(args))
     if command == "repeat" and len(args) <= 1:
         return repeat(args[0] if args else "")
     if command == "devices" and not args:

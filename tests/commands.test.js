@@ -136,3 +136,30 @@ test("/vol with nothing after it explains the volume, not a search", () => {
   assert.deepEqual(C.parse("/vol"), { kind: "error", key: "error.badVolume", arg: "/vol" })
   assert.deepEqual(C.parse("/album"), { kind: "error", key: "error.needsArgument", arg: "/album" })
 })
+
+test("/queue searches for a song to add", () => {
+  assert.deepEqual(C.parse("/queue black hole sun"), { kind: "helper", args: ["queue", "black hole sun"] })
+  assert.deepEqual(C.parse("/q  rooster "), { kind: "helper", args: ["queue", "rooster"] })
+  assert.equal(C.parse("/queue").kind, "error")
+})
+
+test("remember keeps the newest copy of a line, up to the limit", () => {
+  let h = []
+  for (const line of ["/next", "nirvana", "  ", "/next"]) h = C.remember(h, line)
+  assert.deepEqual(h, ["nirvana", "/next"])
+  for (let i = 0; i < 40; i++) h = C.remember(h, "line " + i)
+  assert.equal(h.length, 30)
+  assert.equal(h[29], "line 39")
+})
+
+test("recall walks back with Up and forward with Down to an empty line", () => {
+  const h = ["a", "b", "c"]
+  let r = C.recall(h, -1, -1)
+  assert.deepEqual(r, { index: 2, text: "c" })
+  r = C.recall(h, r.index, -1)
+  assert.deepEqual(r, { index: 1, text: "b" })
+  assert.deepEqual(C.recall(h, 0, -1), { index: 0, text: "a" })
+  assert.deepEqual(C.recall(h, 2, 1), { index: -1, text: "" })
+  assert.deepEqual(C.recall(h, -1, 1), { index: -1, text: "" })
+  assert.deepEqual(C.recall([], -1, -1), { index: -1, text: "" })
+})
