@@ -1,0 +1,99 @@
+// Run: node --test tests/
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const C = require("../Commands.js")
+
+test("plain text is a search to play, whitespace squashed", () => {
+  assert.deepEqual(C.parse("  Alice in Chains   unplugged "), { kind: "helper", args: ["play", "Alice in Chains unplugged"] })
+})
+
+test("empty and blank lines do nothing", () => {
+  assert.deepEqual(C.parse(""), { kind: "none" })
+  assert.deepEqual(C.parse("   "), { kind: "none" })
+})
+
+test("search text is cut to 200 characters", () => {
+  assert.equal(C.parse("a".repeat(500)).args[1].length, 200)
+})
+
+test("player commands and their aliases", () => {
+  assert.deepEqual(C.parse("/next"), { kind: "player", name: "next", value: null })
+  assert.deepEqual(C.parse("/SKIP"), { kind: "player", name: "next", value: null })
+  assert.deepEqual(C.parse("/back"), { kind: "player", name: "prev", value: null })
+  assert.deepEqual(C.parse("/mute"), { kind: "player", name: "mute", value: null })
+})
+
+test("typed search commands carry their type", () => {
+  assert.deepEqual(C.parse("/album dirt"), { kind: "helper", args: ["play", "--type", "album", "dirt"] })
+  assert.deepEqual(C.parse("/song would?"), { kind: "helper", args: ["play", "--type", "track", "would?"] })
+})
+
+test("a search command without words asks for them", () => {
+  assert.deepEqual(C.parse("/album"), { kind: "error", key: "error.needsArgument", arg: "/album" })
+})
+
+test("a plain command given words is refused", () => {
+  assert.deepEqual(C.parse("/next song"), { kind: "error", key: "error.noArgument", arg: "/next" })
+})
+
+test("unknown commands are named back", () => {
+  assert.deepEqual(C.parse("/dance now"), { kind: "error", key: "error.unknownCommand", arg: "/dance" })
+})
+
+test("volume: absolute, relative, and bad values", () => {
+  assert.deepEqual(C.parse("/vol 40").value, { absolute: 40 })
+  assert.deepEqual(C.parse("/vol 40%").value, { absolute: 40 })
+  assert.deepEqual(C.parse("/vol +15").value, { relative: 15 })
+  assert.deepEqual(C.parse("/v -5").value, { relative: -5 })
+  assert.equal(C.parse("/vol 140").key, "error.badVolume")
+  assert.equal(C.parse("/vol loud").key, "error.badVolume")
+})
+
+test("clampVolume keeps 0 to 100 percent", () => {
+  assert.equal(C.clampVolume(0.5, { absolute: 40 }), 0.4)
+  assert.equal(C.clampVolume(0.95, { relative: 10 }), 1)
+  assert.equal(C.clampVolume(0.03, { relative: -10 }), 0)
+  assert.equal(C.clampVolume(0.5, { relative: 15 }), 0.65)
+})
+
+test("shuffle toggles or takes on/off", () => {
+  assert.equal(C.parse("/shuffle").value, "toggle")
+  assert.equal(C.parse("/shuffle on").value, true)
+  assert.equal(C.parse("/shuffle OFF").value, false)
+  assert.equal(C.parse("/shuffle maybe").key, "error.badChoice")
+})
+
+test("repeat goes to the helper, cycling or set", () => {
+  assert.deepEqual(C.parse("/repeat").args, ["repeat"])
+  assert.deepEqual(C.parse("/repeat all").args, ["repeat", "context"])
+  assert.deepEqual(C.parse("/repeat Track").args, ["repeat", "track"])
+  assert.equal(C.parse("/repeat sometimes").key, "error.badChoice")
+})
+
+test("login takes an optional 32-hex client ID", () => {
+  assert.deepEqual(C.parse("/login").args, ["login"])
+  assert.deepEqual(C.parse("/login 0123456789ABCDEF0123456789abcdef").args, ["login", "0123456789abcdef0123456789abcdef"])
+  assert.equal(C.parse("/login nope").key, "error.badClientId")
+})
+
+test("account and logout run the helper", () => {
+  assert.deepEqual(C.parse("/account").args, ["status"])
+  assert.deepEqual(C.parse("/logout").args, ["logout"])
+})
+
+test("completion lists names first, then aliases", () => {
+  assert.deepEqual(C.complete("/p").map(c => c.name), ["play", "pause", "prev", "playlist"])
+  assert.deepEqual(C.complete("/sk").map(c => c.name), ["next"])
+  assert.deepEqual(C.complete("/").length, C.COMMANDS.length)
+})
+
+test("completion stops once an argument starts, and ignores searches", () => {
+  assert.deepEqual(C.complete("/album dirt"), [])
+  assert.deepEqual(C.complete("alice"), [])
+})
+
+test("Tab completes to the first match, with a space when it takes words", () => {
+  assert.equal(C.completeLine("/al"), "/album ")
+  assert.equal(C.completeLine("/ne"), "/next")
+  assert.equal(C.completeLine("/zzz"), "/zzz")
+})

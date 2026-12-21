@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Omaspot's link to the Spotify Web API: sign-in, search and playback.
+
+The panel runs it with an argument list, never through a shell, and reads one
+JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
+"detail": "<English>"}. The panel turns the code into a translated message.
+
+  omaspot login [CLIENT_ID]   sign in through the browser (PKCE, no secret)
+  omaspot logout              forget the sign-in
+  omaspot status              signed in or not, and days until it expires
+  omaspot play [--type T] Q   search for Q and play the best match
+                              T: track, album, artist or playlist
+  omaspot repeat [MODE]       set repeat to off, context or track; with no
+                              mode, step off -> context -> track -> off
+
+Files: the client ID in $XDG_CONFIG_HOME/omaspot/config.json, the tokens in
+$XDG_STATE_HOME/omaspot/token.json (mode 600). Standard library only.
+"""
+
+import base64
+import hashlib
+import http.server
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://api.spotify.com/v1"
+AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+REDIRECT_PORT = 8974
+REDIRECT_URI = f"http://127.0.0.1:{REDIRECT_PORT}/callback"
+SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private"
+# Spotify ends every sign-in six months after it was given; refreshing the
+# access token does not extend it.
+SIGN_IN_LIFETIME = 182 * 24 * 3600
+LOGIN_TIMEOUT = 300
+DEVICE_WAIT = 15
+HTTP_TIMEOUT = 10
+TYPES = ("track", "album", "artist", "playlist")
+MAX_QUERY = 200
+
+
+class Failure(Exception):
+    def __init__(self, code, detail=""):
+        super().__init__(detail or code)
+        self.code = code
+        self.detail = detail
+
+
+# ---- files ------------------------------------------------------------------
+
+def config_path():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, "omaspot", "config.json")
+
+
+def token_path():
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(base, "omaspot", "token.json")
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        raise Failure("state", f"cannot read {path}: {e}") from e
+
+
+def write_private_json(path, data):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def client_id():
+    config = read_json(config_path()) or {}
+    value = config.get("client_id", "")
+    return value if valid_client_id(value) else ""
+
+
+def valid_client_id(value):
+    return isinstance(value, str) and len(value) == 32 and all(c in "0123456789abcdef" for c in value)
+
+
+# ---- HTTP -------------------------------------------------------------------
+
+def request(method, url, form=None, body=None, token=None):
+    """Returns (status, parsed JSON or None). Raises Failure on network errors."""
+    headers = {}
+    data = None
+    if form is not None:
+        data = urllib.parse.urlencode(form).encode()
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    elif body is not None:
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    elif method in ("PUT", "POST"):
+        data = b""
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+            return resp.status, parse_body(resp.read())
+    except urllib.error.HTTPError as e:
+        return e.code, parse_body(e.read())
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise Failure("network", str(e)) from e
+
+
+def parse_body(raw):
+    if not raw:
+        return None
+    try:
+        return json.loads(raw[:4_000_000])
+    except ValueError:
+        return None
+
+
+def api_error(status, payload):
+    """Maps a failed Web API response to a Failure."""
+    message = ""
+    reason = ""
+    if isinstance(payload, dict):
+        err = payload.get("error")
+        if isinstance(err, dict):
+            message = str(err.get("message", ""))[:300]
+            reason = str(err.get("reason", ""))
+        reason = reason or str(payload.get("reason", ""))
+    if status == 401:
+        return Failure("login", message)
+    if status == 403 and reason == "PREMIUM_REQUIRED":
+        return Failure("premium", message)
+    if status == 404 and reason == "NO_ACTIVE_DEVICE":
+        return Failure("device", message)
+    if status == 429:
+        return Failure("quota" if reason == "QUOTA_EXCEEDED" else "rate", message)
+    return Failure("api", f"HTTP {status}: {message}")
+
+
+# ---- sign-in ----------------------------------------------------------------
+
+def pkce_pair():
+    verifier = secrets.token_urlsafe(64)[:96]
+    digest = hashlib.sha256(verifier.encode()).digest()
+    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def save_token(payload, authorized_at, previous_refresh=""):
+    if not isinstance(payload, dict) or not payload.get("access_token"):
+        raise Failure("api", "token response had no access token")
+    write_private_json(token_path(), {
+        "access_token": payload["access_token"],
+        # A refresh may or may not hand out a new refresh token.
+        "refresh_token": payload.get("refresh_token") or previous_refresh,
+        "expires_at": int(time.time()) + int(payload.get("expires_in", 3600)) - 60,
+        "authorized_at": authorized_at,
+    })
+
+
+def wait_for_code(state):
+    """Serves the redirect on 127.0.0.1 until Spotify sends the code back."""
+    result = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            url = urllib.parse.urlparse(self.path)
+            if url.path != "/callback":
+                self.send_error(404)
+                return
+            query = urllib.parse.parse_qs(url.query)
+            if query.get("state", [""])[0] != state:
+                self.send_error(400, "state mismatch")
+                return
+            result["code"] = query.get("code", [""])[0]
+            result["error"] = query.get("error", [""])[0]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            done = "Omaspot is signed in. You can close this tab." if result["code"] else "Sign-in was cancelled."
+            self.wfile.write(done.encode())
+
+        def log_message(self, *args):
+            pass
+
+    try:
+        server = http.server.HTTPServer(("127.0.0.1", REDIRECT_PORT), Handler)
+    except OSError as e:
+        raise Failure("port", f"port {REDIRECT_PORT} is busy: {e}") from e
+    server.timeout = 1
+    deadline = time.time() + LOGIN_TIMEOUT
+    with server:
+        while "code" not in result and time.time() < deadline:
+            server.handle_request()
+    if "code" not in result:
+        raise Failure("timeout", "no answer from the browser within 5 minutes")
+    if not result["code"]:
+        raise Failure("cancelled", result.get("error", ""))
+    return result["code"]
+
+
+def open_browser(url):
+    opener = shutil.which("xdg-open")
+    if not opener:
+        raise Failure("browser", "xdg-open is not installed")
+    subprocess.Popen([opener, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def login(new_client_id=""):
+    if new_client_id:
+        if not valid_client_id(new_client_id):
+            raise Failure("client_id", "a client ID is 32 hexadecimal characters")
+        write_private_json(config_path(), {"client_id": new_client_id})
+    cid = client_id()
+    if not cid:
+        raise Failure("client_id", "no client ID saved yet")
+    verifier, challenge = pkce_pair()
+    state = secrets.token_urlsafe(16)
+    open_browser(AUTHORIZE_URL + "?" + urllib.parse.urlencode({
+        "response_type": "code",
+        "client_id": cid,
+        "scope": SCOPES,
+        "redirect_uri": REDIRECT_URI,
+        "code_challenge_method": "S256",
+        "code_challenge": challenge,
+        "state": state,
+    }))
+    code = wait_for_code(state)
+    status, payload = request("POST", TOKEN_URL, form={
+        "grant_type": "authorization_code",
+        "code": code,
+        "redirect_uri": REDIRECT_URI,
+        "client_id": cid,
+        "code_verifier": verifier,
+    })
+    if status != 200:
+        raise Failure("api", f"token exchange failed: HTTP {status} {payload}")
+    save_token(payload, int(time.time()))
+    return {"ok": True}
+
+
+def logout():
+    try:
+        os.remove(token_path())
+    except FileNotFoundError:
+        pass
+    return {"ok": True}
+
+
+def access_token():
+    token = read_json(token_path())
+    if not token or not token.get("refresh_token"):
+        raise Failure("login", "not signed in")
+    if token.get("expires_at", 0) > time.time():
+        return token["access_token"]
+    status, payload = request("POST", TOKEN_URL, form={
+        "grant_type": "refresh_token",
+        "refresh_token": token["refresh_token"],
+        "client_id": client_id(),
+    })
+    if status == 400 and isinstance(payload, dict) and payload.get("error") == "invalid_grant":
+        # The six months are up, or the access was revoked: sign in again.
+        logout()
+        raise Failure("login", "sign-in expired")
+    if status != 200:
+        raise Failure("api", f"token refresh failed: HTTP {status}")
+    save_token(payload, token.get("authorized_at", int(time.time())), token["refresh_token"])
+    return payload["access_token"]
+
+
+def status():
+    token = read_json(token_path())
+    signed_in = bool(token and token.get("refresh_token"))
+    days_left = 0
+    if signed_in:
+        left = token.get("authorized_at", 0) + SIGN_IN_LIFETIME - time.time()
+        days_left = max(0, int(left // 86400))
+    return {"ok": True, "clientId": bool(client_id()), "signedIn": signed_in, "daysLeft": days_left}
+
+
+# ---- search and ranking -----------------------------------------------------
+
+def words(text):
+    text = unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode().lower()
+    out = []
+    word = ""
+    for ch in text:
+        if ch.isalnum():
+            word += ch
+        elif word:
+            out.append(word)
+            word = ""
+    if word:
+        out.append(word)
+    return out
+
+
+def describe(kind, item):
+    """(title, by) for one search result."""
+    name = str(item.get("name", ""))[:200]
+    if kind in ("track", "album"):
+        by = ", ".join(str(a.get("name", "")) for a in item.get("artists") or [] if isinstance(a, dict))
+    elif kind == "playlist":
+        owner = item.get("owner") or {}
+        by = str(owner.get("display_name", "")) if isinstance(owner, dict) else ""
+    else:
+        by = ""
+    return name, by[:200]
+
+
+def score(query_words, kind, item, position):
+    """How well one result answers the query. Higher is better.
+
+    Coverage of the query's words by the title and artists counts most; title
+    words the query didn't ask for count a little against, so "Alice in Chains
+    unplugged" prefers the album "MTV Unplugged" to a live track with a long
+    title. An artist whose name is the whole query wins outright.
+    """
+    name, by = describe(kind, item)
+    name_words = set(words(name))
+    all_words = name_words | set(words(by))
+    wanted = set(query_words)
+    if not wanted:
+        return 0.0
+    coverage = len(wanted & all_words) / len(wanted)
+    extra = len(name_words - wanted) / max(len(name_words), 1)
+    value = coverage * 10 - extra * 2
+    value += {"artist": 0.0, "album": 0.3, "track": 0.2, "playlist": -0.5}[kind]
+    if kind == "artist" and name_words == wanted:
+        value += 3
+    value += max(0, 2 - position) * 0.25
+    return value
+
+
+def best_match(results, query, kinds):
+    query_words = words(query)
+    best = None
+    for kind in kinds:
+        items = ((results or {}).get(kind + "s") or {}).get("items") or []
+        for position, item in enumerate(items):
+            # Spotify leaves null holes in playlist results.
+            if not isinstance(item, dict) or not item.get("uri"):
+                continue
+            value = score(query_words, kind, item, position)
+            if best is None or value > best[0]:
+                best = (value, kind, item)
+    if best is None:
+        return None
+    return best[1], best[2]
+
+
+def search(token, query, kinds):
+    url = API + "/search?" + urllib.parse.urlencode({"q": query, "type": ",".join(kinds), "limit": 5})
+    status, payload = request("GET", url, token=token)
+    if status != 200:
+        raise api_error(status, payload)
+    return payload
+
+
+# ---- devices and playback ---------------------------------------------------
+
+def pick_device(devices, hostname):
+    """The device to play on: the active one, else this computer's Spotify app."""
+    usable = [d for d in devices if isinstance(d, dict) and d.get("id") and not d.get("is_restricted")]
+    for d in usable:
+        if d.get("is_active"):
+            return d
+    here = hostname.lower()
+    computers = [d for d in usable if str(d.get("type", "")).lower() == "computer"]
+    for d in computers:
+        if str(d.get("name", "")).lower() == here:
+            return d
+    return computers[0] if computers else None
+
+
+def devices(token):
+    status, payload = request("GET", API + "/me/player/devices", token=token)
+    if status != 200:
+        raise api_error(status, payload)
+    return (payload or {}).get("devices") or []
+
+
+def launch_spotify():
+    command = ["spotify"]
+    if shutil.which("uwsm-app"):
+        command = ["uwsm-app", "--", "spotify"]
+    elif not shutil.which("spotify"):
+        raise Failure("device", "Spotify is not running and not installed")
+    subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def device_id(token):
+    hostname = socket.gethostname()
+    device = pick_device(devices(token), hostname)
+    if device:
+        return device["id"]
+    launch_spotify()
+    deadline = time.time() + DEVICE_WAIT
+    while time.time() < deadline:
+        time.sleep(1)
+        device = pick_device(devices(token), hostname)
+        if device:
+            return device["id"]
+    raise Failure("device", "Spotify did not show up as a device")
+
+
+def play(query, kind=""):
+    query = " ".join(query.split())[:MAX_QUERY]
+    if not query:
+        raise Failure("empty", "nothing to search for")
+    if kind and kind not in TYPES:
+        raise Failure("usage", f"unknown type {kind}")
+    kinds = (kind,) if kind else TYPES
+    token = access_token()
+    match = best_match(search(token, query, kinds), query, kinds)
+    if not match:
+        raise Failure("notfound", query)
+    found_kind, item = match
+    body = {"uris": [item["uri"]]} if found_kind == "track" else {"context_uri": item["uri"]}
+    target = device_id(token)
+    url = API + "/me/player/play?" + urllib.parse.urlencode({"device_id": target})
+    status, payload = request("PUT", url, body=body, token=token)
+    if status not in (200, 202, 204):
+        raise api_error(status, payload)
+    title, by = describe(found_kind, item)
+    return {"ok": True, "type": found_kind, "title": title, "by": by}
+
+
+REPEAT_CYCLE = {"off": "context", "context": "track", "track": "off"}
+
+
+def repeat(mode=""):
+    if mode and mode not in REPEAT_CYCLE:
+        raise Failure("usage", f"unknown repeat mode {mode}")
+    token = access_token()
+    if not mode:
+        status, payload = request("GET", API + "/me/player", token=token)
+        if status == 204:
+            raise Failure("device", "nothing is playing")
+        if status != 200:
+            raise api_error(status, payload)
+        mode = REPEAT_CYCLE.get((payload or {}).get("repeat_state"), "context")
+    status, payload = request("PUT", API + "/me/player/repeat?" + urllib.parse.urlencode({"state": mode}), token=token)
+    if status not in (200, 202, 204):
+        raise api_error(status, payload)
+    return {"ok": True, "repeat": mode}
+
+
+# ---- entry ------------------------------------------------------------------
+
+def run(argv):
+    if not argv:
+        raise Failure("usage", __doc__.strip().splitlines()[0])
+    command, args = argv[0], argv[1:]
+    if command == "login" and len(args) <= 1:
+        return login(args[0] if args else "")
+    if command == "logout" and not args:
+        return logout()
+    if command == "status" and not args:
+        return status()
+    if command == "play":
+        kind = ""
+        if len(args) >= 2 and args[0] == "--type":
+            kind, args = args[1], args[2:]
+        return play(" ".join(args), kind)
+    if command == "repeat" and len(args) <= 1:
+        return repeat(args[0] if args else "")
+    raise Failure("usage", f"unknown command: {' '.join(argv)[:100]}")
+
+
+def main():
+    try:
+        result = run(sys.argv[1:])
+        code = 0
+    except Failure as e:
+        result = {"ok": False, "error": e.code, "detail": e.detail}
+        code = 1
+    print(json.dumps(result))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

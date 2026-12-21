@@ -1,0 +1,140 @@
+// What a line typed into Omaspot means. Pure, so node can test it:
+// node --test tests/
+//
+// A line that starts with "/" is a command; anything else is a search to play.
+// parse() returns one of:
+//   { kind: "none" }                          nothing typed
+//   { kind: "player", name, value }           runs on the Spotify app (MPRIS)
+//   { kind: "helper", args }                  runs bin/omaspot with args
+//   { kind: "error", key, arg }               key names an i18n message
+
+var MAX_QUERY = 200
+
+// name: the command; aliases: other names for it; arg: "none", "optional" or
+// "required"; hint: what the argument looks like, shown in the list.
+var COMMANDS = [
+  { name: "play", aliases: [], arg: "none", hint: "" },
+  { name: "pause", aliases: [], arg: "none", hint: "" },
+  { name: "toggle", aliases: [], arg: "none", hint: "" },
+  { name: "next", aliases: ["skip", "n"], arg: "none", hint: "" },
+  { name: "prev", aliases: ["previous", "back", "b"], arg: "none", hint: "" },
+  { name: "mute", aliases: [], arg: "none", hint: "" },
+  { name: "unmute", aliases: [], arg: "none", hint: "" },
+  { name: "vol", aliases: ["volume", "v"], arg: "required", hint: "0-100 | +10 | -10" },
+  { name: "shuffle", aliases: [], arg: "optional", hint: "on | off" },
+  { name: "repeat", aliases: [], arg: "optional", hint: "off | all | track" },
+  { name: "track", aliases: ["song"], arg: "required", hint: "…" },
+  { name: "album", aliases: [], arg: "required", hint: "…" },
+  { name: "artist", aliases: [], arg: "required", hint: "…" },
+  { name: "playlist", aliases: [], arg: "required", hint: "…" },
+  { name: "login", aliases: [], arg: "optional", hint: "client ID" },
+  { name: "logout", aliases: [], arg: "none", hint: "" },
+  { name: "account", aliases: ["status"], arg: "none", hint: "" }
+]
+
+var SEARCH_TYPES = { track: true, album: true, artist: true, playlist: true }
+// Spotify's names for repeat modes. The app ignores MPRIS loop changes, so
+// repeat goes through the Web API.
+var REPEAT_MODES = { off: "off", all: "context", context: "context", track: "track", one: "track" }
+
+function find(word) {
+  var w = String(word).toLowerCase()
+  for (var i = 0; i < COMMANDS.length; i++) {
+    var c = COMMANDS[i]
+    if (c.name === w || c.aliases.indexOf(w) >= 0) return c
+  }
+  return null
+}
+
+function squash(text) {
+  return String(text).replace(/\s+/g, " ").trim()
+}
+
+// "40" sets the volume, "+10" and "-10" move it; percent of full.
+function parseVolume(arg) {
+  var m = /^([+-]?)(\d{1,3})%?$/.exec(arg)
+  if (!m) return null
+  var n = parseInt(m[2], 10)
+  if (m[1] === "") return n <= 100 ? { absolute: n } : null
+  return { relative: m[1] === "-" ? -n : n }
+}
+
+function parse(text) {
+  var line = squash(text)
+  if (line === "") return { kind: "none" }
+  if (line.charAt(0) !== "/") return { kind: "helper", args: ["play", line.slice(0, MAX_QUERY)] }
+
+  var space = line.indexOf(" ")
+  var word = space < 0 ? line.slice(1) : line.slice(1, space)
+  var arg = space < 0 ? "" : line.slice(space + 1)
+  var command = find(word)
+  if (!command) return { kind: "error", key: "error.unknownCommand", arg: "/" + word }
+  if (command.arg === "none" && arg !== "") return { kind: "error", key: "error.noArgument", arg: "/" + command.name }
+  if (command.arg === "required" && arg === "") return { kind: "error", key: "error.needsArgument", arg: "/" + command.name }
+
+  var name = command.name
+  if (SEARCH_TYPES[name]) return { kind: "helper", args: ["play", "--type", name, arg.slice(0, MAX_QUERY)] }
+  if (name === "login") {
+    if (arg !== "" && !/^[0-9a-f]{32}$/i.test(arg)) return { kind: "error", key: "error.badClientId", arg: "" }
+    return { kind: "helper", args: arg === "" ? ["login"] : ["login", arg.toLowerCase()] }
+  }
+  if (name === "logout") return { kind: "helper", args: ["logout"] }
+  if (name === "account") return { kind: "helper", args: ["status"] }
+  if (name === "vol") {
+    var volume = parseVolume(arg)
+    if (!volume) return { kind: "error", key: "error.badVolume", arg: arg }
+    return { kind: "player", name: "vol", value: volume }
+  }
+  if (name === "shuffle") {
+    var a = arg.toLowerCase()
+    if (a === "") return { kind: "player", name: "shuffle", value: "toggle" }
+    if (a === "on" || a === "off") return { kind: "player", name: "shuffle", value: a === "on" }
+    return { kind: "error", key: "error.badChoice", arg: "on | off" }
+  }
+  if (name === "repeat") {
+    if (arg === "") return { kind: "helper", args: ["repeat"] }
+    var mode = REPEAT_MODES[arg.toLowerCase()]
+    if (!mode) return { kind: "error", key: "error.badChoice", arg: "off | all | track" }
+    return { kind: "helper", args: ["repeat", mode] }
+  }
+  return { kind: "player", name: name, value: null }
+}
+
+// The commands a half-typed "/word" could become, best first: names that
+// start with it, then names whose alias does. Empty once an argument starts.
+function complete(text) {
+  var line = String(text).replace(/^\s+/, "")
+  if (line.charAt(0) !== "/" || /\s/.test(line)) return []
+  var word = line.slice(1).toLowerCase()
+  var byName = []
+  var byAlias = []
+  for (var i = 0; i < COMMANDS.length; i++) {
+    var c = COMMANDS[i]
+    if (c.name.indexOf(word) === 0) byName.push(c)
+    else if (c.aliases.some(function(alias) { return alias.indexOf(word) === 0 })) byAlias.push(c)
+  }
+  return byName.concat(byAlias)
+}
+
+// What Tab turns the line into: the first completion, with a space if it takes
+// an argument, so typing can carry straight on.
+function completeLine(text) {
+  var options = complete(text)
+  if (options.length === 0) return text
+  return "/" + options[0].name + (options[0].arg === "none" ? "" : " ")
+}
+
+function clampVolume(current, change) {
+  var percent = change.absolute !== undefined ? change.absolute : Math.round(current * 100) + change.relative
+  return Math.max(0, Math.min(100, percent)) / 100
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    COMMANDS: COMMANDS,
+    parse: parse,
+    complete: complete,
+    completeLine: completeLine,
+    clampVolume: clampVolume
+  }
+}
