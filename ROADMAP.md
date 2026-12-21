@@ -1,6 +1,6 @@
 # Roadmap
 
-Open items for Omaspot, as of 0.3.0.
+Open items for Omaplay, as of 0.3.0.
 
 ## Check what is left untested
 
@@ -39,5 +39,5 @@ placeholders, the command names and the redirect URI as they are.
 ## Publish
 
 Before listing it on omarchyplugins.com: check that `omarchy plugin add` keeps
-`bin/omaspot` executable, add a screenshot, and check the name and icon against
+`bin/omaplay` executable, add a screenshot, and check the name and icon against
 Spotify's [Developer Terms](https://developer.spotify.com/terms).

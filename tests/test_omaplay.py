@@ -1,4 +1,4 @@
-"""Tests for bin/omaspot. The network is faked at omaspot.request; files go to a
+"""Tests for bin/omaplay. The network is faked at omaplay.request; files go to a
 throwaway XDG directory. Run: python3 -m unittest discover -s tests"""
 
 import importlib.machinery
@@ -14,11 +14,11 @@ import time
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "bin" / "omaspot"
-loader = importlib.machinery.SourceFileLoader("omaspot", str(SCRIPT))
-spec = importlib.util.spec_from_loader("omaspot", loader)
-omaspot = importlib.util.module_from_spec(spec)
-loader.exec_module(omaspot)
+SCRIPT = Path(__file__).resolve().parent.parent / "bin" / "omaplay"
+loader = importlib.machinery.SourceFileLoader("omaplay", str(SCRIPT))
+spec = importlib.util.spec_from_loader("omaplay", loader)
+omaplay = importlib.util.module_from_spec(spec)
+loader.exec_module(omaplay)
 
 CLIENT_ID = "0123456789abcdef0123456789abcdef"
 
@@ -35,7 +35,7 @@ def track(name, by, uri):
     return {"name": name, "uri": uri, "artists": [artist(by)]}
 
 
-# The shape /v1/search returns, cut down to the fields omaspot reads.
+# The shape /v1/search returns, cut down to the fields omaplay reads.
 AIC_RESULTS = {
     "tracks": {"items": [
         track("Nutshell - Live at MTV Unplugged, Majestic Theatre, Brooklyn, NY - April 1996", "Alice In Chains", "spotify:track:t1"),
@@ -61,11 +61,11 @@ class TempState(unittest.TestCase):
         os.environ.update(self.env)
         self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in saved.items()])
         for name in ("request", "run_command", "fetch"):
-            real = getattr(omaspot, name)
-            self.addCleanup(setattr, omaspot, name, real)
-        real_sleep = omaspot.time.sleep
-        omaspot.time.sleep = lambda seconds: None
-        self.addCleanup(setattr, omaspot.time, "sleep", real_sleep)
+            real = getattr(omaplay, name)
+            self.addCleanup(setattr, omaplay, name, real)
+        real_sleep = omaplay.time.sleep
+        omaplay.time.sleep = lambda seconds: None
+        self.addCleanup(setattr, omaplay.time, "sleep", real_sleep)
         self.calls = []
         self.commands = []
         # No Soloist unless a test installs one, and no real programs run.
@@ -75,16 +75,16 @@ class TempState(unittest.TestCase):
         def request(method, url, form=None, body=None, token=None):
             self.calls.append((method, url, form, body))
             return handler(method, url, form, body)
-        omaspot.request = request
+        omaplay.request = request
 
     def fake_commands(self, handler):
         def run_command(argv, timeout=20):
             self.commands.append(list(argv))
             return handler(list(argv))
-        omaspot.run_command = run_command
+        omaplay.run_command = run_command
 
     def install_fake_soloist(self):
-        path = Path(omaspot.soloist_path())
+        path = Path(omaplay.soloist_path())
         path.parent.mkdir(parents=True)
         path.write_text("#!/bin/sh\n")
 
@@ -94,17 +94,17 @@ class TempState(unittest.TestCase):
     def write_token(self, **fields):
         token = {"access_token": "old", "refresh_token": "r1", "expires_at": 0, "authorized_at": 1000}
         token.update(fields)
-        omaspot.write_private_json(omaspot.token_path(), token)
-        omaspot.write_private_json(omaspot.config_path(), {"client_id": CLIENT_ID})
+        omaplay.write_private_json(omaplay.token_path(), token)
+        omaplay.write_private_json(omaplay.config_path(), {"client_id": CLIENT_ID})
 
 
 class Ranking(unittest.TestCase):
     def test_album_wins_for_artist_plus_album_words(self):
-        kind, item = omaspot.best_match(AIC_RESULTS, "Alice in Chains unplugged", omaspot.TYPES)
+        kind, item = omaplay.best_match(AIC_RESULTS, "Alice in Chains unplugged", omaplay.TYPES)
         self.assertEqual((kind, item["uri"]), ("album", "spotify:album:unplugged"))
 
     def test_artist_wins_when_query_is_the_artist_name(self):
-        kind, item = omaspot.best_match(AIC_RESULTS, "alice in chains", omaspot.TYPES)
+        kind, item = omaplay.best_match(AIC_RESULTS, "alice in chains", omaplay.TYPES)
         self.assertEqual((kind, item["uri"]), ("artist", "spotify:artist:aic"))
 
     def test_edition_suffix_does_not_count_against_a_title(self):
@@ -113,7 +113,7 @@ class Ranking(unittest.TestCase):
             album("Dirt (2022 Remaster)", "Alice In Chains", "spotify:album:aic"),
             album("Dirt", "Lester", "spotify:album:lester"),
         ]}}
-        _, item = omaspot.best_match(results, "dirt", ("album",))
+        _, item = omaplay.best_match(results, "dirt", ("album",))
         self.assertEqual(item["uri"], "spotify:album:aic")
 
     def test_artist_bonus_goes_only_to_spotifys_top_artist(self):
@@ -124,7 +124,7 @@ class Ranking(unittest.TestCase):
             "artists": {"items": [artist("Pink Floyd", "spotify:artist:pf"),
                                   artist("The Dark Side of the Moon", "spotify:artist:cover")]},
         }
-        kind, item = omaspot.best_match(results, "the dark side of the moon", omaspot.TYPES)
+        kind, item = omaplay.best_match(results, "the dark side of the moon", omaplay.TYPES)
         self.assertEqual((kind, item["uri"]), ("album", "spotify:album:dsotm"))
 
     def test_song_title_means_the_song_over_an_album_of_that_name(self):
@@ -133,63 +133,63 @@ class Ranking(unittest.TestCase):
             "tracks": {"items": [track("Bohemian Rhapsody - Remastered 2011", "Queen", "spotify:track:br")]},
             "albums": {"items": [album("Bohemian Rhapsody (The Original Soundtrack)", "Queen", "spotify:album:ost")]},
         }
-        kind, item = omaspot.best_match(results, "bohemian rhapsody", omaspot.TYPES)
+        kind, item = omaplay.best_match(results, "bohemian rhapsody", omaplay.TYPES)
         self.assertEqual((kind, item["uri"]), ("track", "spotify:track:br"))
 
     def test_accents_and_case_do_not_matter(self):
         results = {"tracks": {"items": [track("Café del Mar", "Energy 52", "spotify:track:c")]}}
-        _, item = omaspot.best_match(results, "CAFE DEL MAR", ("track",))
+        _, item = omaplay.best_match(results, "CAFE DEL MAR", ("track",))
         self.assertEqual(item["uri"], "spotify:track:c")
 
     def test_null_items_and_empty_results_give_no_match(self):
-        self.assertIsNone(omaspot.best_match({"playlists": {"items": [None]}}, "x", ("playlist",)))
-        self.assertIsNone(omaspot.best_match({}, "x", omaspot.TYPES))
+        self.assertIsNone(omaplay.best_match({"playlists": {"items": [None]}}, "x", ("playlist",)))
+        self.assertIsNone(omaplay.best_match({}, "x", omaplay.TYPES))
 
 
 class Devices(unittest.TestCase):
     def test_active_device_wins(self):
         devices = [{"id": "a", "name": "lennarchy", "type": "Computer"},
                    {"id": "b", "name": "Phone", "type": "Smartphone", "is_active": True}]
-        self.assertEqual(omaspot.pick_device(devices, "lennarchy")["id"], "b")
+        self.assertEqual(omaplay.pick_device(devices, "lennarchy")["id"], "b")
 
     def test_this_computer_beats_another_computer(self):
         devices = [{"id": "a", "name": "work-mac", "type": "Computer"},
                    {"id": "b", "name": "Lennarchy", "type": "Computer"}]
-        self.assertEqual(omaspot.pick_device(devices, "lennarchy")["id"], "b")
+        self.assertEqual(omaplay.pick_device(devices, "lennarchy")["id"], "b")
 
     def test_restricted_and_idless_devices_are_skipped(self):
         devices = [{"id": "a", "type": "Computer", "is_restricted": True, "is_active": True},
                    {"name": "no id", "type": "Computer"}]
-        self.assertIsNone(omaspot.pick_device(devices, "lennarchy"))
+        self.assertIsNone(omaplay.pick_device(devices, "lennarchy"))
 
 
 class Tokens(TempState):
     def test_expired_sign_in_asks_for_login_and_forgets_token(self):
         self.write_token()
         self.fake(lambda *a: (400, {"error": "invalid_grant"}))
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.access_token()
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.access_token()
         self.assertEqual(caught.exception.code, "login")
-        self.assertFalse(os.path.exists(omaspot.token_path()))
+        self.assertFalse(os.path.exists(omaplay.token_path()))
 
     def test_refresh_keeps_refresh_token_and_sign_in_date(self):
         self.write_token()
         self.fake(lambda *a: (200, {"access_token": "new", "expires_in": 3600}))
-        self.assertEqual(omaspot.access_token(), "new")
-        saved = json.loads(Path(omaspot.token_path()).read_text())
+        self.assertEqual(omaplay.access_token(), "new")
+        saved = json.loads(Path(omaplay.token_path()).read_text())
         self.assertEqual((saved["refresh_token"], saved["authorized_at"]), ("r1", 1000))
-        self.assertEqual(os.stat(omaspot.token_path()).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(omaplay.token_path()).st_mode & 0o777, 0o600)
 
     def test_fresh_token_is_used_without_a_request(self):
         self.write_token(access_token="still-good", expires_at=int(time.time()) + 600)
         self.fake(lambda *a: self.fail("no request expected"))
-        self.assertEqual(omaspot.access_token(), "still-good")
+        self.assertEqual(omaplay.access_token(), "still-good")
 
     def test_bad_client_id_is_refused_and_not_saved(self):
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.login("not-a-client-id")
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.login("not-a-client-id")
         self.assertEqual(caught.exception.code, "client_id")
-        self.assertFalse(os.path.exists(omaspot.config_path()))
+        self.assertFalse(os.path.exists(omaplay.config_path()))
 
 
 class Play(TempState):
@@ -197,16 +197,16 @@ class Play(TempState):
         self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
 
         def handler(method, url, form, body):
-            if url.startswith(omaspot.API + "/search?"):
+            if url.startswith(omaplay.API + "/search?"):
                 return 200, AIC_RESULTS
-            if url == omaspot.API + "/me/player/devices":
+            if url == omaplay.API + "/me/player/devices":
                 return 200, {"devices": [{"id": "dev1", "name": "elsewhere", "type": "Computer"}]}
-            if url.startswith(omaspot.API + "/me/player/play?"):
+            if url.startswith(omaplay.API + "/me/player/play?"):
                 return 204, None
             self.fail(f"unexpected {method} {url}")
 
         self.fake(handler)
-        result = omaspot.play("  Alice in Chains   unplugged ")
+        result = omaplay.play("  Alice in Chains   unplugged ")
         self.assertEqual(result, {"ok": True, "type": "album", "title": "Unplugged", "by": "Alice In Chains", "player": "app"})
         method, url, _, body = self.calls[-1]
         self.assertEqual((method, body), ("PUT", {"context_uri": "spotify:album:unplugged"}))
@@ -224,36 +224,36 @@ class Play(TempState):
             return 204, None
 
         self.fake(handler)
-        result = omaspot.play("down in a hole", "track")
+        result = omaplay.play("down in a hole", "track")
         self.assertEqual(result["type"], "track")
         self.assertIn("type=track&", self.calls[0][1])
         self.assertEqual(self.calls[-1][3], {"uris": ["spotify:track:t2"]})
 
     def test_premium_and_quota_errors_get_their_own_codes(self):
-        self.assertEqual(omaspot.api_error(403, {"error": {"status": 403, "message": "x", "reason": "PREMIUM_REQUIRED"}}).code, "premium")
-        self.assertEqual(omaspot.api_error(429, {"reason": "QUOTA_EXCEEDED"}).code, "quota")
-        self.assertEqual(omaspot.api_error(429, None).code, "rate")
-        self.assertEqual(omaspot.api_error(401, None).code, "login")
+        self.assertEqual(omaplay.api_error(403, {"error": {"status": 403, "message": "x", "reason": "PREMIUM_REQUIRED"}}).code, "premium")
+        self.assertEqual(omaplay.api_error(429, {"reason": "QUOTA_EXCEEDED"}).code, "quota")
+        self.assertEqual(omaplay.api_error(429, None).code, "rate")
+        self.assertEqual(omaplay.api_error(401, None).code, "login")
 
 
 class Repeat(TempState):
     def test_no_mode_steps_from_current_state(self):
         self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
         self.fake(lambda m, url, f, b: (200, {"repeat_state": "context"}) if m == "GET" else (204, None))
-        self.assertEqual(omaspot.repeat(), {"ok": True, "repeat": "track"})
+        self.assertEqual(omaplay.repeat(), {"ok": True, "repeat": "track"})
         self.assertTrue(self.calls[-1][1].endswith("/me/player/repeat?state=track"))
 
     def test_nothing_playing_is_a_device_error(self):
         self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
         self.fake(lambda *a: (204, None))
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.repeat()
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.repeat()
         self.assertEqual(caught.exception.code, "device")
 
     def test_set_mode_skips_the_state_read(self):
         self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
         self.fake(lambda *a: (204, None))
-        omaspot.repeat("off")
+        omaplay.repeat("off")
         self.assertEqual([c[0] for c in self.calls], ["PUT"])
 
 
@@ -279,24 +279,24 @@ class Soloist(TempState):
         self.write_token(access_token="tok", expires_at=int(time.time()) + 600)
 
     def test_build_date_comes_from_the_version_line(self):
-        self.assertEqual(omaspot.build_epoch(VERSION), 1797854471)
-        self.assertEqual(omaspot.build_epoch("soloist 2.1.1.2"), 0)
-        self.assertEqual(omaspot.build_epoch(""), 0)
+        self.assertEqual(omaplay.build_epoch(VERSION), 1797854471)
+        self.assertEqual(omaplay.build_epoch("soloist 2.1.1.2"), 0)
+        self.assertEqual(omaplay.build_epoch(""), 0)
 
     def test_status_when_not_installed(self):
-        self.assertEqual(omaspot.soloist_status(), {"ok": True, "installed": False})
+        self.assertEqual(omaplay.soloist_status(), {"ok": True, "installed": False})
 
     def test_status_gives_version_expiry_and_service_state(self):
         self.install_fake_soloist()
         self.fake_commands(lambda argv: (0, VERSION, "") if argv[-1] == "--version" else (3, "", ""))
-        status = omaspot.soloist_status()
+        status = omaplay.soloist_status()
         self.assertEqual((status["version"], status["expires"], status["running"]),
                          ("2.1.1.2", 1797854471 + 90 * 86400, False))
 
     def test_search_plays_on_soloist_first(self):
         self.install_fake_soloist()
         self.fake(web_api)
-        result = omaspot.play("alice in chains unplugged")
+        result = omaplay.play("alice in chains unplugged")
         self.assertEqual((result["player"], result["title"]), ("soloist", "Unplugged"))
         self.assertEqual(self.ctl_calls(), [["activate"], ["play", "spotify:album:unplugged"]])
         self.assertFalse(any("/me/player/play" in c[1] for c in self.calls))
@@ -305,29 +305,29 @@ class Soloist(TempState):
         self.install_fake_soloist()
         self.fake_commands(lambda argv: (3, "", "not logged in") if argv[1:] == ["ctl", "activate"] else (0, "", ""))
         self.fake(web_api)
-        result = omaspot.play("alice in chains unplugged")
+        result = omaplay.play("alice in chains unplugged")
         self.assertEqual(result["player"], "app")
-        self.assertNotIn(["systemctl", "--user", "start", omaspot.SOLOIST_UNIT], self.commands)
+        self.assertNotIn(["systemctl", "--user", "start", omaplay.SOLOIST_UNIT], self.commands)
         self.assertEqual(self.calls[-1][3], {"context_uri": "spotify:album:unplugged"})
 
     def test_no_soloist_plays_on_the_app_without_running_anything(self):
         self.fake(web_api)
-        self.assertEqual(omaspot.play("unplugged")["player"], "app")
+        self.assertEqual(omaplay.play("unplugged")["player"], "app")
         self.assertEqual(self.commands, [])
 
     def test_stopped_soloist_is_started_then_used(self):
         self.install_fake_soloist()
         answers = iter([2, 3, 0])  # not running; loading the session; ready
         self.fake_commands(lambda argv: (next(answers), "", "") if argv[1:] == ["ctl", "activate"] else (0, "", ""))
-        self.assertTrue(omaspot.ensure_soloist())
-        self.assertIn(["systemctl", "--user", "start", omaspot.SOLOIST_UNIT], self.commands)
+        self.assertTrue(omaplay.ensure_soloist())
+        self.assertIn(["systemctl", "--user", "start", omaplay.SOLOIST_UNIT], self.commands)
 
     def test_ctl_validates_before_running(self):
         self.install_fake_soloist()
         for args in (["volume", "140"], ["volume", "-1"], ["repeat", "sometimes"], ["shuffle", "yes"],
                      ["play", "spotify:album:x; rm -rf ~"], ["seek", "10"], ["next", "now"], []):
-            with self.subTest(args=args), self.assertRaises(omaspot.Failure) as caught:
-                omaspot.soloist_control(args)
+            with self.subTest(args=args), self.assertRaises(omaplay.Failure) as caught:
+                omaplay.soloist_control(args)
             self.assertEqual(caught.exception.code, "usage")
         self.assertEqual(self.commands, [])
 
@@ -335,11 +335,11 @@ class Soloist(TempState):
         self.install_fake_soloist()
         for code, error in ((2, "soloist_down"), (3, "soloist_pair")):
             self.fake_commands(lambda argv, code=code: (code, "", "x"))
-            with self.subTest(code=code), self.assertRaises(omaspot.Failure) as caught:
-                omaspot.soloist_control(["next"])
+            with self.subTest(code=code), self.assertRaises(omaplay.Failure) as caught:
+                omaplay.soloist_control(["next"])
             self.assertEqual(caught.exception.code, error)
         self.fake_commands(lambda argv: (0, "", ""))
-        self.assertEqual(omaspot.soloist_control(["volume", "40"]), {"ok": True})
+        self.assertEqual(omaplay.soloist_control(["volume", "40"]), {"ok": True})
         self.assertEqual(self.ctl_calls()[-1], ["volume", "40"])
 
     def fake_archive(self, members):
@@ -352,37 +352,37 @@ class Soloist(TempState):
                     info.size = len(data)
                     info.mode = 0o644
                     tar.addfile(info, io.BytesIO(data))
-        omaspot.fetch = fetch
+        omaplay.fetch = fetch
 
     def test_install_puts_only_the_executable_in_place(self):
-        omaspot.run_command = self.real_run_command
+        omaplay.run_command = self.real_run_command
         self.fake_archive({"CHANGELOG.md": "x", "soloist": "#!/bin/sh\necho '" + VERSION.strip() + "'\n"})
-        self.assertEqual(omaspot.install_soloist(), VERSION.strip())
-        installed = Path(omaspot.soloist_path())
+        self.assertEqual(omaplay.install_soloist(), VERSION.strip())
+        installed = Path(omaplay.soloist_path())
         self.assertEqual(sorted(p.name for p in installed.parent.iterdir()), ["soloist"])
         self.assertTrue(os.access(installed, os.X_OK))
 
     def test_install_refuses_an_archive_without_soloist(self):
         self.fake_archive({"README": "x"})
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.install_soloist()
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.install_soloist()
         self.assertEqual(caught.exception.code, "soloist_download")
-        self.assertFalse(os.path.exists(omaspot.soloist_path()))
+        self.assertFalse(os.path.exists(omaplay.soloist_path()))
 
     def test_install_refuses_a_build_that_does_not_run(self):
-        omaspot.run_command = self.real_run_command
+        omaplay.run_command = self.real_run_command
         self.fake_archive({"soloist": "#!/bin/sh\nexit 1\n"})
-        with self.assertRaises(omaspot.Failure):
-            omaspot.install_soloist()
-        self.assertFalse(os.path.exists(omaspot.soloist_path()))
+        with self.assertRaises(omaplay.Failure):
+            omaplay.install_soloist()
+        self.assertFalse(os.path.exists(omaplay.soloist_path()))
 
     def test_unit_runs_this_build_and_stops_on_expiry(self):
-        omaspot.write_unit()
-        unit = Path(omaspot.unit_path()).read_text()
-        self.assertIn(f'ExecStart="{omaspot.soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0', unit)
+        omaplay.write_unit()
+        unit = Path(omaplay.unit_path()).read_text()
+        self.assertIn(f'ExecStart="{omaplay.soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0', unit)
         self.assertIn("RestartPreventExitStatus=10", unit)
 
-    real_run_command = staticmethod(omaspot.run_command)
+    real_run_command = staticmethod(omaplay.run_command)
 
 
 # The shape of the real /me/player/devices answer on 2026-12-21, IDs shortened.
@@ -402,7 +402,7 @@ class Cast(TempState):
 
     def test_devices_lists_castable_ones_and_names_unnamed_receivers(self):
         self.fake(lambda *a: (200, DEVICES))
-        self.assertEqual(omaspot.list_devices()["devices"], [
+        self.assertEqual(omaplay.list_devices()["devices"], [
             {"id": "aaa1", "name": "", "code": "4cf8", "type": "AVR", "active": False},
             {"id": "bbb2", "name": "Living Room", "code": "", "type": "AVR", "active": False},
             {"id": "ccc3", "name": "lennarchy Soloist", "code": "", "type": "Speaker", "active": True},
@@ -413,39 +413,39 @@ class Cast(TempState):
         self.fake_commands(lambda argv: (0, "soloist: running\n  logged in: yes\n  active device: yes\n", ""))
         listed = [d for d in DEVICES["devices"] if d["name"] != "lennarchy Soloist"]
         self.fake(lambda *a: (200, {"devices": listed}))
-        devices = omaspot.list_devices()["devices"]
-        self.assertEqual(devices[0], {"id": "soloist", "name": omaspot.soloist_name(), "code": "", "type": "Speaker", "active": True})
+        devices = omaplay.list_devices()["devices"]
+        self.assertEqual(devices[0], {"id": "soloist", "name": omaplay.soloist_name(), "code": "", "type": "Speaker", "active": True})
         self.assertEqual([d["id"] for d in devices[1:]], ["aaa1", "bbb2"])
 
     def test_spotifys_own_soloist_entry_is_not_listed_twice(self):
         self.install_fake_soloist()
         self.fake_commands(lambda argv: (2, "soloist: not running", ""))
-        renamed = [dict(d, name=omaspot.soloist_name()) if d["id"] == "ccc3" else d for d in DEVICES["devices"]]
+        renamed = [dict(d, name=omaplay.soloist_name()) if d["id"] == "ccc3" else d for d in DEVICES["devices"]]
         self.fake(lambda *a: (200, {"devices": renamed}))
-        devices = omaspot.list_devices()["devices"]
+        devices = omaplay.list_devices()["devices"]
         self.assertEqual([d["id"] for d in devices], ["soloist", "aaa1", "bbb2"])
         self.assertFalse(devices[0]["active"])
 
     def test_cast_to_soloist_goes_through_soloist(self):
         self.install_fake_soloist()
         self.fake(lambda *a: self.fail("no Web API request expected"))
-        self.assertEqual(omaspot.cast("soloist"), {"ok": True})
+        self.assertEqual(omaplay.cast("soloist"), {"ok": True})
         self.assertEqual(self.ctl_calls(), [["activate"], ["play"]])
 
     def test_cast_moves_playback_and_plays(self):
         self.fake(lambda *a: (204, None))
-        omaspot.cast("bbb2")
-        self.assertEqual(self.calls, [("PUT", omaspot.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True})])
+        omaplay.cast("bbb2")
+        self.assertEqual(self.calls, [("PUT", omaplay.API + "/me/player", None, {"device_ids": ["bbb2"], "play": True})])
 
     def test_cast_refuses_a_malformed_id_without_a_request(self):
         self.fake(lambda *a: self.fail("no request expected"))
-        with self.assertRaises(omaspot.Failure):
-            omaspot.cast("bbb2&device_ids=x")
+        with self.assertRaises(omaplay.Failure):
+            omaplay.cast("bbb2&device_ids=x")
 
     def test_unknown_device_is_a_device_error(self):
         self.fake(lambda *a: (404, {"error": {"status": 404, "message": "Device not found"}}))
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.cast("gone1")
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.cast("gone1")
         self.assertEqual(caught.exception.code, "api")
 
 
@@ -461,55 +461,55 @@ class RemotePlayer(TempState):
         return 204, None
 
     def last_put(self):
-        return self.calls[-1][0], self.calls[-1][1].replace(omaspot.API + "/me/player/", "")
+        return self.calls[-1][0], self.calls[-1][1].replace(omaplay.API + "/me/player/", "")
 
     def test_relative_volume_starts_from_the_device_volume(self):
         self.fake(self.remote)
-        omaspot.player(["volume", "+10"])
+        omaplay.player(["volume", "+10"])
         self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=35"))
-        omaspot.player(["volume", "-40"])
+        omaplay.player(["volume", "-40"])
         self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=0"))
 
     def test_mute_remembers_the_volume_and_mute_again_restores_it(self):
         self.fake(self.remote)
-        omaspot.player(["mute"])
+        omaplay.player(["mute"])
         self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=0"))
         self.state["device"]["volume_percent"] = 0
-        omaspot.player(["mute"])
+        omaplay.player(["mute"])
         self.assertEqual(self.last_put(), ("PUT", "volume?volume_percent=25"))
 
     def test_toggle_and_shuffle_read_the_current_state(self):
         self.fake(self.remote)
-        omaspot.player(["toggle"])
+        omaplay.player(["toggle"])
         self.assertEqual(self.last_put(), ("PUT", "pause"))
-        omaspot.player(["shuffle", "toggle"])
+        omaplay.player(["shuffle", "toggle"])
         self.assertEqual(self.last_put(), ("PUT", "shuffle?state=true"))
 
     def test_play_with_nothing_playing_starts_soloist(self):
         self.state = None
         self.install_fake_soloist()
         self.fake(self.remote)
-        self.assertEqual(omaspot.player(["play"]), {"ok": True})
+        self.assertEqual(omaplay.player(["play"]), {"ok": True})
         self.assertEqual(self.ctl_calls()[-1], ["play"])
 
     def test_next_with_nothing_playing_reports_no_device(self):
         self.state = None
         self.fake(lambda m, url, f, b: (404, {"error": {"status": 404, "message": "x", "reason": "NO_ACTIVE_DEVICE"}}))
-        with self.assertRaises(omaspot.Failure) as caught:
-            omaspot.player(["next"])
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.player(["next"])
         self.assertEqual(caught.exception.code, "device")
 
     def test_bad_player_commands_are_refused_before_any_request(self):
         self.fake(lambda *a: self.fail("no request expected"))
         for args in (["dance"], ["next", "now"], ["volume", "loud"], ["volume"], ["shuffle", "maybe"], []):
-            with self.subTest(args=args), self.assertRaises(omaspot.Failure) as caught:
-                omaspot.player(args)
+            with self.subTest(args=args), self.assertRaises(omaplay.Failure) as caught:
+                omaplay.player(args)
             self.assertEqual(caught.exception.code, "usage")
 
     def test_now_names_the_track_and_device(self):
         self.state = dict(self.state, item=track("Time", "Pink Floyd", "spotify:track:t"), device={"name": "Living Room"})
         self.fake(self.remote)
-        self.assertEqual(omaspot.now(), {"ok": True, "title": "Time", "by": "Pink Floyd", "device": "Living Room", "playing": True})
+        self.assertEqual(omaplay.now(), {"ok": True, "title": "Time", "by": "Pink Floyd", "device": "Living Room", "playing": True})
 
 
 class Cli(unittest.TestCase):

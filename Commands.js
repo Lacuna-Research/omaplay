@@ -1,11 +1,11 @@
-// What a line typed into Omaspot means. Pure, so node can test it:
+// What a line typed into Omaplay means. Pure, so node can test it:
 // node --test tests/
 //
 // A line that starts with "/" is a command; anything else is a search to play.
 // parse() returns one of:
 //   { kind: "none" }                          nothing typed
 //   { kind: "player", name, value }           runs on Soloist or the Spotify app
-//   { kind: "helper", args }                  runs bin/omaspot with args
+//   { kind: "helper", args }                  runs bin/omaplay with args
 //   { kind: "setup" }                         opens Soloist's setup in a terminal
 //   { kind: "cast", filter }                  lists devices to move playback to
 //   { kind: "error", key, arg }               key names an i18n message

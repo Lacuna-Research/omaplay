@@ -34,7 +34,7 @@
   "error.badChoice": "Choose %1.",
   "error.badClientId": "A client ID is 32 letters and digits, from your app on developer.spotify.com.",
   "error.unsupported": "Spotify doesn't allow that from outside the app.",
-  "error.helper": "The Omaspot helper gave no answer.",
+  "error.helper": "The Omaplay helper gave no answer.",
   "error.login": "Sign in first: type /login.",
   "error.client_id": "To sign in, make an app at developer.spotify.com/dashboard with redirect URI http://127.0.0.1:8974/callback and the Web API, then type /login and its client ID.",
   "error.premium": "Spotify allows this only with Premium.",
