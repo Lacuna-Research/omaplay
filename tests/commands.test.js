@@ -131,3 +131,8 @@ test("filterDevices matches names and unnamed codes, case ignored", () => {
   assert.deepEqual(C.filterDevices(devices, "  so  ").map(d => d.id), ["c"])
   assert.deepEqual(C.filterDevices(devices, "kitchen"), [])
 })
+
+test("/vol with nothing after it explains the volume, not a search", () => {
+  assert.deepEqual(C.parse("/vol"), { kind: "error", key: "error.badVolume", arg: "/vol" })
+  assert.deepEqual(C.parse("/album"), { kind: "error", key: "error.needsArgument", arg: "/album" })
+})

@@ -107,6 +107,8 @@ Panel {
 
   function castTo(device) {
     root.castDevices = []
+    // A failed cast must not leave the filter behind, where Return would search for it.
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
     runHelper(["cast", device.id])
   }
 
@@ -210,12 +212,16 @@ Panel {
 
   property string castFilter: ""
   property int jobSerial: 0
+  // Counts openings, so a result that arrives after the panel closed or
+  // opened again can tell it is out of date.
+  property int openSerial: 0
   property var loginJob: null
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   onOpenedChanged: {
     if (!opened) { root.castDevices = []; return }
+    root.openSerial++
     if (root.target === "remote") runHelper(["now"], true)
     message = ""
     messageIsError = false
@@ -261,7 +267,9 @@ Panel {
       return
     }
     if (parsed.kind === "setup") {
-      Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", "'" + root.helperPath + "' soloist setup"])
+      // The launcher runs its argument through bash, so quote the path for it.
+      var quoted = "'" + root.helperPath.replace(/'/g, "'\\''") + "'"
+      Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", quoted + " soloist setup"])
       done()
       return
     }
@@ -322,11 +330,11 @@ Panel {
     // A new sign-in replaces one still waiting on the browser.
     if (args[0] === "login" && root.loginJob) root.loginJob.running = false
     if (quiet === true) {
-      helperJob.createObject(root, { args: args, serial: -1 })
+      helperJob.createObject(root, { args: args, serial: -1, openedAs: root.openSerial })
       return
     }
     root.jobSerial++
-    var job = helperJob.createObject(root, { args: args, serial: root.jobSerial })
+    var job = helperJob.createObject(root, { args: args, serial: root.jobSerial, openedAs: root.openSerial })
     if (args[0] === "login") root.loginJob = job
     root.busy = true
     say(strings.t(args[0] === "login" ? "status.signingIn" : "status.working"), false)
@@ -351,10 +359,14 @@ Panel {
     if (!result.ok) { report(errorText(result), true); return }
 
     var command = job.args[0]
+    // Signing in finishes in the browser, often with the panel closed.
+    if (command === "login") { report(strings.t("status.signedIn"), false, true); return }
+    // The panel closed or opened again since this started: closing it or
+    // showing a list now would land on what the user is doing next.
+    if (!root.opened || job.openedAs !== root.openSerial) return
     if (command === "play" || command === "repeat" || command === "player" || command === "cast") { done(); return }
     if (command === "devices") { showDevices(result.devices, root.castFilter); return }
     if (command === "logout") { report(strings.t("status.signedOut"), false); return }
-    if (command === "login") { report(strings.t("status.signedIn"), false); return }
     if (command === "status") {
       if (!result.signedIn) report(strings.t(result.clientId ? "status.notSignedIn" : "error.client_id"), false)
       else report(strings.tn("status.daysLeft", result.daysLeft).arg(Commons.I18n.formatNumber(result.daysLeft)), false)
@@ -369,7 +381,7 @@ Panel {
 
   function soloistText(result) {
     if (!result.installed) return strings.t("status.soloistMissing")
-    if (!result.running) return strings.t("status.soloistStopped")
+    if (!result.running) return strings.t(soloistDaysLeft() < 0 ? "warn.soloistExpired" : "status.soloistStopped")
     if (!root.soloistLoggedIn) return strings.t("status.soloistUnpaired").arg(result.version)
     var days = Math.max(0, soloistDaysLeft())
     return strings.tn("status.soloistReady", days).arg(Commons.I18n.formatNumber(days)).arg(result.version)
@@ -377,15 +389,22 @@ Panel {
 
   function errorText(result) {
     var key = "error." + String(result.error || "")
+    var detail = String(result.detail || result.error || "").slice(0, 300)
     var text = strings.t(key)
-    if (text !== key) return text
-    return strings.t("error.other").arg(String(result.detail || result.error || "").slice(0, 300))
+    if (text === key) return strings.t("error.other").arg(detail)
+    return text.indexOf("%1") >= 0 ? text.arg(detail) : text
   }
 
   // In the panel if it is open; a notification if it was closed meanwhile.
-  function report(text, isError) {
+  // notifyClosed: also tell the user when the panel is closed, as errors do.
+  function report(text, isError, notifyClosed) {
     if (root.opened) say(text, isError)
-    else if (isError) Quickshell.execDetached(["notify-send", "Omaplay", text])
+    else if (isError || notifyClosed === true) Quickshell.execDetached(["notify-send", "Omaplay", markupFree(text)])
+  }
+
+  // Notification daemons read Pango markup; text from Spotify or Soloist is not markup.
+  function markupFree(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   }
 
   Component {
@@ -395,6 +414,7 @@ Panel {
       id: job
       property var args: []
       property int serial: 0
+      property int openedAs: 0
       property bool exited: false
       property bool streamed: false
 

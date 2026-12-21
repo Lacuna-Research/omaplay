@@ -43,14 +43,14 @@
   "error.quota": "This app has used up its Spotify quota for now.",
   "error.rate": "Spotify asks to slow down. Try again in a moment.",
   "error.network": "Can't reach Spotify.",
-  "error.port": "Another sign-in is using port 8974.",
+  "error.port": "Another program is using port 8974, which sign-in needs. Close it and type /login again.",
   "error.timeout": "Sign-in timed out.",
   "error.cancelled": "Sign-in was cancelled.",
   "error.browser": "No browser opener (xdg-open) found.",
-  "error.other": "Spotify said: %1",
+  "error.other": "Something went wrong: %1",
   "command.soloist": "Headless player: status, setup, update",
   "status.soloistMissing": "Soloist isn't installed. Type /soloist setup to install it.",
-  "status.soloistStopped": "Soloist is installed but not running. Type /soloist setup to start it again.",
+  "status.soloistStopped": "Soloist is installed but not running. It starts when you play something.",
   "status.soloistUnpaired": "Soloist %1 is running but not paired: in Spotify on your phone, pick its device once.",
   "status.soloistReady": {
     "one": "Soloist %2 is ready. Spotify retires this build in %1 day.",
@@ -72,5 +72,8 @@
   "cast.placeholder": "Pick a device, or type to filter",
   "cast.playing": "Playing",
   "cast.unnamed": "Unnamed receiver (%1)",
-  "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again."
+  "cast.none": "Spotify sees no devices. Open Spotify on the device, or wake it, and try again.",
+  "error.api": "Spotify refused: %1",
+  "error.state": "Can't read Omaplay's saved sign-in or settings: %1",
+  "error.internal": "Omaplay hit a bug: %1"
 }
