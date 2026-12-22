@@ -320,7 +320,7 @@ def open_browser(url):
 def login(new_client_id=""):
     if new_client_id:
         if not valid_client_id(new_client_id):
-            raise Failure("client_id", "a client ID is 32 hexadecimal characters")
+            raise Failure("bad_client_id", "a client ID is 32 hexadecimal characters")
         write_private_json(config_path(), {"client_id": new_client_id})
     cid = client_id()
     if not cid:

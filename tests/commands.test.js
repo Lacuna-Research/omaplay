@@ -188,3 +188,23 @@ test("windowStart keeps the selected row inside a window of rows", () => {
   assert.equal(C.windowStart(100, 50, 10), 45)
   assert.equal(C.windowStart(100, 99, 10), 90)
 })
+
+test("/welcome and /help open the setup guide", () => {
+  assert.deepEqual(C.parse("/welcome"), { kind: "welcome" })
+  assert.deepEqual(C.parse("/help"), { kind: "welcome" })
+})
+
+test("the setup guide marks each step done from what is set up", () => {
+  const steps = C.welcomeSteps({ clientId: true, signedIn: false, soloist: true, soloistReady: false })
+  assert.deepEqual(steps.map(s => s.id), ["intro", "app", "signin", "soloist", "key", "done"])
+  assert.deepEqual(steps.map(s => s.done), [false, true, false, true, false, false])
+})
+
+test("the setup guide opens at the first step not done", () => {
+  const at = state => C.welcomeSteps(state)[C.welcomeStart(state)].id
+  assert.equal(at({}), "intro")
+  assert.equal(at({ clientId: true }), "signin")
+  assert.equal(at({ clientId: true, signedIn: true }), "soloist")
+  assert.equal(at({ clientId: true, signedIn: true, soloist: true }), "key")
+  assert.equal(at({ clientId: true, signedIn: true, soloist: true, soloistReady: true }), "done")
+})

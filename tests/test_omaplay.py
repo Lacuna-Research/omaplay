@@ -218,7 +218,7 @@ class Tokens(TempState):
     def test_bad_client_id_is_refused_and_not_saved(self):
         with self.assertRaises(omaplay.Failure) as caught:
             omaplay.login("not-a-client-id")
-        self.assertEqual(caught.exception.code, "client_id")
+        self.assertEqual(caught.exception.code, "bad_client_id")
         self.assertFalse(os.path.exists(omaplay.config_path()))
 
 

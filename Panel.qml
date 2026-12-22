@@ -41,6 +41,7 @@ Panel {
   // Set by `omaplay soloist status`; empty while Soloist isn't installed.
   property string soloistBinary: ""
   property real soloistExpires: 0
+  property bool soloistRunning: false
   property bool soloistLoggedIn: false
   property bool soloistActive: false
   property string soloistStatus: "idle"
@@ -269,6 +270,7 @@ Panel {
   function applySoloistStatus(result) {
     root.soloistBinary = result.installed ? String(result.binary || "") : ""
     root.soloistExpires = Number(result.expires) || 0
+    root.soloistRunning = result.running === true
     if (root.soloistBinary !== "" && !trace.running) trace.running = true
   }
 
@@ -278,7 +280,114 @@ Panel {
     return Math.floor((root.soloistExpires * 1000 - Date.now()) / 86400000)
   }
 
-  Component.onCompleted: runHelper(["soloist", "status"], true)
+  Component.onCompleted: {
+    runHelper(["soloist", "status"], true)
+    runHelper(["status"], true)
+  }
+
+  // ---- the setup guide ----------------------------------------------------------
+
+  // From `omaplay status`.
+  property bool clientIdSaved: false
+  property bool signedIn: false
+  // The guide stays where it was while the panel closes and opens again,
+  // as it does for the browser sign-in, until Esc or its last page.
+  property bool welcoming: false
+  property bool welcomeOffered: false
+  property int welcomePage: 0
+  readonly property var welcomeSteps: Commands.welcomeSteps(welcomeState())
+  readonly property var welcomeStep: welcomeSteps[Util.clamp(welcomePage, 0, welcomeSteps.length - 1)]
+  readonly property string soloistPage: "https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates"
+  // Unpacks the soloist program from the build Spotify's page downloads.
+  readonly property string soloistInstall: "mkdir -p ~/.local/bin && tar -xzf ~/Downloads/soloist_release_*.tar.gz -C ~/.local/bin soloist"
+
+  function welcomeState() {
+    return {
+      clientId: root.clientIdSaved, signedIn: root.signedIn,
+      soloist: root.soloistBinary !== "", soloistReady: root.soloistRunning && root.soloistLoggedIn
+    }
+  }
+
+  function welcomeIndex(id) {
+    return root.welcomeSteps.findIndex(function(step) { return step.id === id })
+  }
+
+  function applyStatus(result) {
+    root.clientIdSaved = result.clientId === true
+    root.signedIn = result.signedIn === true
+    // The first time Omaplay is opened without an app of its own, the guide opens.
+    if (!root.clientIdSaved && !root.welcomeOffered) startWelcome()
+  }
+
+  function startWelcome() {
+    root.welcomeOffered = true
+    root.castDevices = []
+    root.browseStack = []
+    root.welcomePage = Commands.welcomeStart(welcomeState())
+    root.welcoming = true
+    say("", false)
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
+  }
+
+  function endWelcome() {
+    root.welcoming = false
+    say("", false)
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
+  }
+
+  function welcomeMove(step) {
+    var page = root.welcomePage + step
+    if (page < 0 || page >= root.welcomeSteps.length) return
+    root.welcomePage = page
+    say("", false)
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
+  }
+
+  // What Enter does on each page: the step itself, or on to the next page
+  // once it is done.
+  function welcomeHint() {
+    var step = root.welcomeStep
+    if (step.id === "done") return strings.t("welcome.enter.finish")
+    // Set up and running, but not paired yet: the page says how to pair.
+    if (step.done || step.id === "intro" || (step.id === "key" && root.soloistRunning)) return strings.t("welcome.enter.next")
+    if (step.id === "app") return strings.t("welcome.enter.dashboard")
+    if (step.id === "signin") return strings.t("welcome.enter.signin")
+    if (step.id === "soloist") return strings.t("welcome.enter.download")
+    return strings.t("welcome.enter.setup")
+  }
+
+  function welcomeEnter(text) {
+    var step = root.welcomeStep
+    var typed = String(text || "").trim()
+    if (step.id === "done") { endWelcome(); return }
+    // A pasted Client ID saves it and signs in at once.
+    if (step.id === "app" && typed !== "") {
+      root.welcomePage++
+      runHelper(["login", typed.toLowerCase()])
+      return
+    }
+    if (step.done || step.id === "intro" || (step.id === "key" && root.soloistRunning)) { welcomeMove(1); return }
+    if (step.id === "app") runHelper(["login"])
+    else if (step.id === "signin") {
+      if (!root.clientIdSaved) { welcomeMove(-1); return }
+      runHelper(["login"])
+    } else if (step.id === "soloist") {
+      Quickshell.execDetached(["xdg-open", root.soloistPage])
+      Quickshell.execDetached(["wl-copy", root.soloistInstall])
+      say(strings.t("welcome.copied"), false)
+    } else if (step.id === "key") {
+      if (root.soloistBinary === "") { welcomeMove(-1); return }
+      setupSoloist()
+    }
+  }
+
+  function setupSoloist() {
+    // The launcher runs its argument through bash, so quote the path for it.
+    var quoted = "'" + root.helperPath.replace(/'/g, "'\\''") + "'"
+    Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", quoted + " soloist setup"])
+    if (panel.loadedContent) panel.loadedContent.field.text = ""
+    root.close()
+  }
 
   // ---- the panel line ---------------------------------------------------------
 
@@ -304,13 +413,18 @@ Panel {
   onOpenedChanged: {
     if (!opened) { root.castDevices = []; root.browseStack = []; return }
     root.openSerial++
+    // The guide's steps may have been done meanwhile, in the browser or a terminal.
+    if (root.welcoming) {
+      runHelper(["status"], true)
+      runHelper(["soloist", "status"], true)
+    }
     if (root.target === "remote") runHelper(["now"], true)
     message = ""
     messageIsError = false
     selectedIndex = 0
     if (panel.loadedContent) panel.loadedContent.field.selectAll()
     // Setup runs in a terminal, so look again for a Soloist it installed.
-    if (root.soloistBinary === "") runHelper(["soloist", "status"], true)
+    if (root.soloistBinary === "" && !root.welcoming) runHelper(["soloist", "status"], true)
     var days = soloistDaysLeft()
     if (days >= 0 && days <= 14) say(strings.tn("warn.soloistExpiring", days).arg(Commons.I18n.formatNumber(days)), false)
     else if (root.soloistExpires > 0 && days < 0) say(strings.t("warn.soloistExpired"), true)
@@ -364,13 +478,8 @@ Panel {
       runHelper(["devices"])
       return
     }
-    if (parsed.kind === "setup") {
-      // The launcher runs its argument through bash, so quote the path for it.
-      var quoted = "'" + root.helperPath.replace(/'/g, "'\\''") + "'"
-      Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", quoted + " soloist setup"])
-      done()
-      return
-    }
+    if (parsed.kind === "setup") { setupSoloist(); return }
+    if (parsed.kind === "welcome") { startWelcome(); return }
     runHelper(parsed.args)
   }
 
@@ -444,6 +553,7 @@ Panel {
     try { result = JSON.parse(String(output || "").trim()) } catch (e) {}
     if (job.serial === -1) {
       if (result && result.ok && job.args[0] === "soloist") applySoloistStatus(result)
+      if (result && result.ok && job.args[0] === "status") applyStatus(result)
       if (result && result.ok && job.args[0] === "library") refreshLevel("", libraryItems(result.items))
       if (result && result.ok && job.args[0] === "open") refreshLevel(String(result.context || ""), result.items)
       if (result && result.ok && job.args[0] === "now") {
@@ -456,12 +566,28 @@ Panel {
     if (job.serial !== root.jobSerial) return
     root.busy = false
     if (!result || typeof result !== "object") { report(strings.t("error.helper"), true); return }
-    if (!result.ok) { report(errorText(result), true); return }
+    if (!result.ok) {
+      // A mistyped Client ID: back to the page that asks for it.
+      if (root.welcoming && job.args[0] === "login" && result.error === "bad_client_id") root.welcomePage = welcomeIndex("app")
+      report(errorText(result), true)
+      return
+    }
 
     var command = job.args[0]
     // Signing in finishes in the browser, often with the panel closed.
-    if (command === "login" && result.dashboard) { report(strings.t("status.makeApp"), false); return }
-    if (command === "login") { report(strings.t("status.signedIn"), false, true); return }
+    if (command === "login" && result.dashboard) {
+      // The guide's page already says what to do on the dashboard.
+      if (!root.welcoming) report(strings.t("status.makeApp"), false)
+      else say("", false)
+      return
+    }
+    if (command === "login") {
+      root.clientIdSaved = true
+      root.signedIn = true
+      if (root.welcoming) root.welcomePage = Commands.welcomeStart(welcomeState())
+      report(strings.t("status.signedIn"), false, true)
+      return
+    }
     // The panel closed or opened again since this started: closing it or
     // showing a list now would land on what the user is doing next.
     if (!root.opened || job.openedAs !== root.openSerial) return
@@ -498,6 +624,7 @@ Panel {
     if (command === "devices") { showDevices(result.devices, root.castFilter); return }
     if (command === "logout") { report(strings.t("status.signedOut"), false); return }
     if (command === "status") {
+      applyStatus(result)
       if (!result.signedIn) report(strings.t(result.clientId ? "status.notSignedIn" : "error.client_id"), false)
       else report(strings.tn("status.daysLeft", result.daysLeft).arg(Commons.I18n.formatNumber(result.daysLeft)), false)
       return
@@ -597,7 +724,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(380))
+    contentWidth: panel.fittedContentWidth(Style.space(root.welcoming ? 460 : 380))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: FocusScope {
@@ -608,7 +735,7 @@ Panel {
       readonly property var items: root.browsing ? Commands.filterItems(root.browseLevel.items, field.text) : []
       // One list: devices while picking where to cast, the library while
       // browsing, else command completions. Each row is { lead, label, detail, accent }.
-      readonly property var rows: root.browsing
+      readonly property var rows: root.welcoming ? [] : root.browsing
         ? items.map(function(i) {
             return { lead: root.itemGlyph(i.kind), label: i.name, detail: i.by, accent: false }
           })
@@ -631,7 +758,8 @@ Panel {
           if (items.length > 0) root.chooseItem(items[Util.clamp(root.selectedIndex, 0, items.length - 1)], playNow === true)
         } else if (root.picking) {
           if (devices.length > 0) root.castTo(devices[Util.clamp(root.selectedIndex, 0, devices.length - 1)])
-        } else root.submit(field.text)
+        } else if (root.welcoming) root.welcomeEnter(field.text)
+        else root.submit(field.text)
       }
 
       function move(step) {
@@ -649,19 +777,29 @@ Panel {
           id: field
           width: parent.width
           focus: true
-          placeholderText: root.browsing ? (root.browseLevel.title || strings.t("browse.placeholder"))
+          // In the guide, the field holds the page's title; only the app's
+          // page takes typing, for its Client ID.
+          readOnly: root.welcoming && root.welcomeStep.id !== "app"
+          placeholderText: root.welcoming
+            ? strings.t(root.welcomeStep.id === "app" ? "welcome.app.placeholder" : "welcome." + (root.welcomeStep.id === "done" ? "finish" : root.welcomeStep.id) + ".title")
+            : root.browsing ? (root.browseLevel.title || strings.t("browse.placeholder"))
             : strings.t(root.picking ? "cast.placeholder" : "placeholder")
           foreground: Commons.Color.popups.text
           onTextChanged: {
             root.selectedIndex = 0
             if (!root.recalling) root.historyIndex = -1
           }
-          // Escape leaves the device list first, then the panel.
-          Keys.onEscapePressed: root.picking ? root.stopPicking() : root.close()
+          // Escape leaves the guide or the device list first, then the panel.
+          Keys.onEscapePressed: {
+            if (root.welcoming) root.endWelcome()
+            else if (root.picking) root.stopPicking()
+            else root.close()
+          }
           Keys.onReturnPressed: function(event) { scope.choose((event.modifiers & Qt.ShiftModifier) !== 0) }
           Keys.onEnterPressed: function(event) { scope.choose((event.modifiers & Qt.ShiftModifier) !== 0) }
           Keys.onTabPressed: function(event) {
-            if (!root.picking && !root.browsing && scope.options.length > 0) {
+            if (root.welcoming) root.welcomeMove(1)
+            else if (!root.picking && !root.browsing && scope.options.length > 0) {
               var c = scope.options[Util.clamp(root.selectedIndex, 0, scope.options.length - 1)]
               text = "/" + c.name + (c.arg === "none" ? "" : " ")
             }
@@ -670,20 +808,98 @@ Panel {
           // On an empty line, or while going through them, Up and Down recall
           // earlier lines; otherwise they move through the list.
           Keys.onUpPressed: {
+            if (root.welcoming) return
             if (!root.picking && !root.browsing && (text === "" || root.historyIndex >= 0)) root.recall(-1)
             else scope.move(-1)
           }
           Keys.onDownPressed: {
+            if (root.welcoming) return
             if (!root.picking && !root.browsing && root.historyIndex >= 0) root.recall(1)
             else scope.move(1)
           }
           // Alt and Super chords are shortcuts, never text.
           Keys.onPressed: function(event) {
             if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true
+            // In the guide, Left and Right turn the page, in reading order;
+            // with a Client ID typed they move the cursor in it instead.
+            else if (root.welcoming && text === "" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+              root.welcomeMove(Util.readingKey(event) === Qt.Key_Right ? 1 : -1)
+              event.accepted = true
+            }
             else if (event.key === Qt.Key_Backspace && root.browsing && text === "") {
               root.leaveLevel()
               event.accepted = true
             }
+          }
+        }
+
+        // The guide's page: where it is, what this step is for, and the keys.
+        Column {
+          width: parent.width
+          visible: root.welcoming
+          spacing: Style.spacing.sm
+
+          Row {
+            spacing: Style.space(8)
+            visible: root.welcomeStep.id !== "intro" && root.welcomeStep.id !== "done"
+            Text {
+              textFormat: Text.PlainText
+              text: strings.t("welcome.step").arg(Commons.I18n.formatNumber(root.welcomePage))
+                .arg(Commons.I18n.formatNumber(root.welcomeSteps.length - 2))
+              color: Qt.darker(Commons.Color.popups.text, 1.6)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+            }
+            Text {
+              visible: root.welcomeStep.done
+              textFormat: Text.PlainText
+              text: "\u{F012C} " + strings.t("welcome.done")
+              color: Commons.Color.accent
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            lineHeight: 1.15
+            text: strings.t("welcome." + (root.welcomeStep.id === "done" ? "finish" : root.welcomeStep.id) + ".body")
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          // The command that unpacks Soloist, to run in a terminal.
+          Rectangle {
+            visible: root.welcomeStep.id === "soloist"
+            width: parent.width
+            height: command.implicitHeight + Style.space(12)
+            radius: Style.space(4)
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.06)
+            Text {
+              id: command
+              anchors.verticalCenter: parent.verticalCenter
+              x: Style.space(8)
+              width: parent.width - Style.space(16)
+              textFormat: Text.PlainText
+              wrapMode: Text.WrapAnywhere
+              text: root.soloistInstall
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: root.welcomeHint() + "   " + strings.t("welcome.keys")
+            color: Qt.darker(Commons.Color.popups.text, 1.6)
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
           }
         }
 
@@ -759,7 +975,7 @@ Panel {
           visible: text !== ""
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
-          text: root.message !== "" ? root.message : root.nowPlaying
+          text: root.message !== "" ? root.message : (root.welcoming ? "" : root.nowPlaying)
           color: root.messageIsError ? Commons.Color.urgent
             : (root.message !== "" ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.6))
           font.family: Style.font.family

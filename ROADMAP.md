@@ -1,6 +1,6 @@
 # Roadmap
 
-Open items for Omaplay, as of 1.0.0.
+Open items for Omaplay, as of 1.2.0.
 
 ## Check what is left untested
 
@@ -17,6 +17,9 @@ Not yet checked by hand:
 - `/queue` on Soloist and on a receiver,
 - `/login` with no client ID opens the dashboard (a fresh install),
 - after a logout and login, the service starts Soloist and the pairing holds.
+- the setup guide on a fresh install: each page's Enter, a mistyped Client ID, and the
+  guide picking up again after the browser sign-in,
+- the guide's pages in a right-to-left language, where Left and Right swap.
 
 ## More commands
 
