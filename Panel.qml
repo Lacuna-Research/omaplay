@@ -615,6 +615,12 @@ Panel {
       if (cached && !result.fresh) runHelper(job.args.slice(0, 3), true)
       return
     }
+    if (command === "like") {
+      var liked = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title
+      if (panel.loadedContent) panel.loadedContent.field.text = ""
+      report(strings.t("status.liked").arg(liked), false)
+      return
+    }
     if (command === "queue") {
       var queued = result.by ? strings.t("nowPlaying").arg(result.title).arg(result.by) : result.title
       if (panel.loadedContent) panel.loadedContent.field.text = ""

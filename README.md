@@ -27,6 +27,7 @@ Soloist, Omaplay drives the Spotify app instead.
 | *any text* | Search Spotify and play the best match |
 | `/track`, `/album`, `/artist`, `/playlist` *text* | Search for that kind only |
 | `/queue` *text* (`/q`) | Add the best-matching song to play next |
+| `/like` | Save the song playing to your Liked Songs |
 | `/browse`, `/browse alice` (`/library`) | Browse your playlists, albums, Liked Songs and artists |
 | `/cast`, `/cast living room` | Move playback to another Spotify Connect device, and keep playing there |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
@@ -92,7 +93,8 @@ item. Spotify lets apps open your own and other users' playlists, but not some o
 its own; Shift+Enter still plays those.
 
 Browsing needs permission to read your library, which sign-ins from before Omaplay
-1.1 lack. `/browse` says so: type `/login` once more and approve in the browser.
+1.1 lack, and `/like` needs permission to save to it, which sign-ins from before 1.3
+lack. Either command says so: type `/login` once more and approve in the browser.
 
 ## Install
 
