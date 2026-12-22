@@ -9,6 +9,7 @@
 //   { kind: "setup" }                         opens Soloist's setup in a terminal
 //   { kind: "cast", filter }                  lists devices to move playback to
 //   { kind: "browse", filter }                lists the library to open or play
+//   { kind: "welcome" }                       opens the setup guide
 //   { kind: "error", key, arg }               key names an i18n message
 
 var MAX_QUERY = 200
@@ -36,7 +37,8 @@ var COMMANDS = [
   { name: "logout", aliases: [], arg: "none", hint: "" },
   { name: "cast", aliases: ["devices"], arg: "optional", hint: "device" },
   { name: "account", aliases: ["status"], arg: "none", hint: "" },
-  { name: "soloist", aliases: [], arg: "optional", hint: "setup | update" }
+  { name: "soloist", aliases: [], arg: "optional", hint: "setup | update" },
+  { name: "welcome", aliases: ["help"], arg: "none", hint: "" }
 ]
 
 var SEARCH_TYPES = { track: true, album: true, artist: true, playlist: true }
@@ -108,6 +110,7 @@ function parse(text) {
   }
   if (name === "cast") return { kind: "cast", filter: arg }
   if (name === "browse") return { kind: "browse", filter: arg }
+  if (name === "welcome") return { kind: "welcome" }
   if (name === "soloist") {
     var action = arg.toLowerCase()
     if (action === "") return { kind: "helper", args: ["soloist", "status"] }
@@ -197,6 +200,31 @@ function clampVolume(current, change) {
   return Math.max(0, Math.min(100, percent)) / 100
 }
 
+// The setup guide's pages, in order, each done or not from what is set up:
+// state is { clientId, signedIn, soloist, soloistReady }, all booleans.
+// Soloist's two steps can be skipped; the first and last pages are never done.
+function welcomeSteps(state) {
+  var s = state || {}
+  return [
+    { id: "intro", done: false },
+    { id: "app", done: s.clientId === true },
+    { id: "signin", done: s.signedIn === true },
+    { id: "soloist", done: s.soloist === true },
+    { id: "key", done: s.soloistReady === true },
+    { id: "done", done: false }
+  ]
+}
+
+// Where the guide opens: the welcome page when nothing is set up yet, else the
+// first step still to do, else the last page.
+function welcomeStart(state) {
+  var steps = welcomeSteps(state)
+  var started = steps.some(function(step) { return step.done })
+  if (!started) return 0
+  for (var i = 1; i < steps.length - 1; i++) if (!steps[i].done) return i
+  return steps.length - 1
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     COMMANDS: COMMANDS,
@@ -209,6 +237,8 @@ if (typeof module !== "undefined") {
     filterDevices: filterDevices,
     filterItems: filterItems,
     windowStart: windowStart,
+    welcomeSteps: welcomeSteps,
+    welcomeStart: welcomeStart,
     clampVolume: clampVolume
   }
 }

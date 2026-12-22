@@ -31,6 +31,7 @@ Soloist, Omaplay drives the Spotify app instead.
 | `/cast`, `/cast living room` | Move playback to another Spotify Connect device, and keep playing there |
 | `/login`, `/logout`, `/account` | Spotify sign-in |
 | `/soloist`, `/soloist setup`, `/soloist update` | Soloist's state, first setup, new build |
+| `/welcome` (`/help`) | The setup guide |
 
 Type `/` for the list. Up and Down pick a command, Tab completes it, and Escape
 closes. On an empty line, Up recalls what you typed earlier. Middle-click the icon to
@@ -116,6 +117,15 @@ Omaplay needs:
 
 Soloist, the player that lets the Spotify app stay closed, is optional. Without it,
 Omaplay controls the Spotify app.
+
+## Setup guide
+
+The first time you open Omaplay, a short guide opens in the panel. It explains each
+part of the setup below, and Enter does each step: it opens Spotify's dashboard, takes
+the Client ID you paste, signs in, opens Soloist's download page, and starts Soloist's
+setup. Left and Right move between its pages, and Escape closes it. Soloist's steps
+can be skipped. Type `/welcome` to open it again; it starts at the first step not
+done yet.
 
 ## Sign in to Spotify
 
