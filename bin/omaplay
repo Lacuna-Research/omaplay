@@ -27,6 +27,7 @@ JSON object from stdout: {"ok": true, ...} or {"ok": false, "error": "<code>",
                               pause, toggle, next, prev, mute, unmute,
                               volume N|+N|-N, shuffle on|off|toggle
   omaplay now                 what is playing, on any device
+  omaplay like                save the song playing to Liked Songs
 
 Spotify Soloist, the headless player Omaplay plays on first:
 
@@ -75,7 +76,7 @@ AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 REDIRECT_PORT = 8974
 REDIRECT_URI = f"http://127.0.0.1:{REDIRECT_PORT}/callback"
-SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-follow-read"
+SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-follow-read user-library-modify"
 # What /browse needs; sign-ins from before it lack the last two.
 LIBRARY_SCOPES = ("playlist-read-private", "user-library-read", "user-follow-read")
 # The most rows /browse loads for each library section, and inside one item.
@@ -616,12 +617,18 @@ def start(uri, offset=""):
 
 # ---- library ----------------------------------------------------------------
 
-def library_token():
+def scoped_token(scopes):
+    """A token whose sign-in granted every one of scopes. One from before a
+    command needed a scope has to sign in again: rescope."""
     token = access_token()
     granted = str((read_json(token_path()) or {}).get("scope", "")).split()
-    if not all(scope in granted for scope in LIBRARY_SCOPES):
-        raise Failure("rescope", "this sign-in predates library access")
+    if not all(scope in granted for scope in scopes):
+        raise Failure("rescope", "this sign-in predates " + ", ".join(s for s in scopes if s not in granted))
     return token
+
+
+def library_token():
+    return scoped_token(LIBRARY_SCOPES)
 
 
 def get_page(token, url, key=None, refused=None):
@@ -911,6 +918,20 @@ def now():
     device = (state.get("device") or {}) if isinstance(state.get("device"), dict) else {}
     name, code = device_label(device)
     return {"ok": True, "title": title, "by": by, "device": name or code, "playing": state.get("is_playing") is True}
+
+
+def like():
+    """Saves the song playing, on any device, to Liked Songs."""
+    token = scoped_token(("user-library-modify",))
+    item = (playback_state(token) or {}).get("item") or {}
+    uri = str(item.get("uri", "")) if isinstance(item, dict) else ""
+    if not re.fullmatch(TRACK_URI, uri):
+        raise Failure("device", "no song is playing")
+    status, payload = request("PUT", API + "/me/library?" + urllib.parse.urlencode({"uris": uri}), token=token)
+    if status not in (200, 201, 204):
+        raise api_error(status, payload)
+    title, by = describe("track", item)
+    return {"ok": True, "title": title, "by": by}
 
 
 PLAYER_ARGS = {
@@ -1289,6 +1310,8 @@ def run(argv):
         return cast(args[0])
     if command == "now" and not args:
         return now()
+    if command == "like" and not args:
+        return like()
     if command == "player":
         return player(args)
     if command == "soloist" and args == ["status"]:

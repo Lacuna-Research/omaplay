@@ -208,3 +208,7 @@ test("the setup guide opens at the first step not done", () => {
   assert.equal(at({ clientId: true, signedIn: true, soloist: true }), "key")
   assert.equal(at({ clientId: true, signedIn: true, soloist: true, soloistReady: true }), "done")
 })
+
+test("/like saves the song playing", () => {
+  assert.deepEqual(C.parse("/like"), { kind: "helper", args: ["like"] })
+})

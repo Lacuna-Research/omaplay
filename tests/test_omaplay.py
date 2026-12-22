@@ -858,6 +858,35 @@ class Queue(TempState):
         self.assertEqual(caught.exception.code, "device")
 
 
+class Like(TempState):
+    def setUp(self):
+        super().setUp()
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600, scope=omaplay.SCOPES)
+
+    def test_like_saves_the_song_playing_to_the_library(self):
+        playing = {"is_playing": True, "item": track("Rooster", "Alice In Chains", "spotify:track:r00")}
+        self.fake(lambda m, url, f, b: (200, playing) if m == "GET" else (200, None))
+        self.assertEqual(omaplay.like(), {"ok": True, "title": "Rooster", "by": "Alice In Chains"})
+        self.assertEqual(self.calls[-1][:2], ("PUT", omaplay.API + "/me/library?uris=spotify%3Atrack%3Ar00"))
+
+    def test_like_with_nothing_playing_is_a_device_error(self):
+        self.fake(lambda m, url, f, b: (204, None))
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.like()
+        self.assertEqual(caught.exception.code, "device")
+        self.assertEqual([c[0] for c in self.calls], ["GET"])
+
+    def test_like_needs_a_sign_in_that_may_change_the_library(self):
+        self.write_token(access_token="tok", expires_at=int(time.time()) + 600, scope=LIBRARY_SCOPE)
+        self.fake(lambda *a: self.fail("no request expected"))
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.like()
+        self.assertEqual(caught.exception.code, "rescope")
+
+    def test_sign_in_asks_for_the_scope_like_needs(self):
+        self.assertIn("user-library-modify", omaplay.SCOPES.split())
+
+
 class Hardening(TempState):
     def test_private_writes_leave_no_temp_files_even_when_they_fail(self):
         path = omaplay.token_path()

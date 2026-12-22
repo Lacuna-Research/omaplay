@@ -21,11 +21,6 @@ Not yet checked by hand:
   guide picking up again after the browser sign-in,
 - the guide's pages in a right-to-left language, where Left and Right swap.
 
-## More commands
-
-- `/like`: save the playing track (`PUT /me/library`, scope `user-library-modify`).
-  A new scope means every user signs in again once.
-
 ## Translations
 
 `i18n/` has all 50 Omarchy languages, written by machine. Corrections from native

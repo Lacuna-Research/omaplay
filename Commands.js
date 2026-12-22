@@ -32,6 +32,7 @@ var COMMANDS = [
   { name: "artist", aliases: [], arg: "required", hint: "…" },
   { name: "playlist", aliases: [], arg: "required", hint: "…" },
   { name: "queue", aliases: ["q", "add"], arg: "required", hint: "…" },
+  { name: "like", aliases: [], arg: "none", hint: "" },
   { name: "browse", aliases: ["library", "lib"], arg: "optional", hint: "…" },
   { name: "login", aliases: [], arg: "optional", hint: "client ID" },
   { name: "logout", aliases: [], arg: "none", hint: "" },
@@ -90,6 +91,7 @@ function parse(text) {
   }
   if (name === "queue") return { kind: "helper", args: ["queue", arg.slice(0, MAX_QUERY)] }
   if (name === "logout") return { kind: "helper", args: ["logout"] }
+  if (name === "like") return { kind: "helper", args: ["like"] }
   if (name === "account") return { kind: "helper", args: ["status"] }
   if (name === "vol") {
     var volume = parseVolume(arg)
