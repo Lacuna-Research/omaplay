@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -429,7 +430,7 @@ class Soloist(TempState):
         self.install_fake_soloist()
         omaplay.write_unit()
         unit = Path(omaplay.unit_path()).read_text()
-        self.assertTrue(unit.startswith(omaplay.UNIT_MARK + "\n"))
+        self.assertTrue(unit.startswith("# Written by Omaplay"))
         self.assertIn(f'ExecStart="{omaplay.soloist_path()}" --device-name "%H Soloist" --ws 127.0.0.1:0', unit)
         self.assertIn("RestartPreventExitStatus=10", unit)
 
@@ -447,12 +448,63 @@ class Soloist(TempState):
         self.install_fake_soloist()
         omaplay.write_unit()
         path = Path(omaplay.unit_path())
-        path.write_text(path.read_text() + "# old\n")
+        moved = Path(self.dir.name, "bin2")
+        moved.mkdir()
+        Path(self.dir.name, "bin", "soloist").rename(moved / "soloist")
+        os.environ["PATH"] = str(moved)
         omaplay.write_unit()
         self.assertEqual(path.read_text(), omaplay.unit_text())
+        self.assertIn(str(moved / "soloist"), path.read_text())
+
+    def test_unit_changed_after_omaplay_wrote_it_is_left_alone(self):
+        self.install_fake_soloist()
+        omaplay.write_unit()
+        path = Path(omaplay.unit_path())
+        edited = path.read_text().replace("RestartSec=5", "RestartSec=30\nNice=5")
+        path.write_text(edited)
+        with self.assertRaises(omaplay.Failure) as caught:
+            omaplay.write_unit()
+        self.assertEqual(caught.exception.code, "soloist_unit")
+        self.assertEqual(path.read_text(), edited)
+
+    def test_unit_with_only_its_bytes_changed_is_left_alone(self):
+        self.install_fake_soloist()
+        omaplay.write_unit()
+        path = Path(omaplay.unit_path())
+        original = path.read_bytes()
+        digest = re.search(rb"[0-9a-f]{64}", original).group()
+        edits = {
+            "crlf": original.replace(b"\n", b"\r\n"),
+            "lone cr": original.replace(b"RestartSec=5\n", b"RestartSec=5\r"),
+            "no final newline": original.rstrip(b"\n"),
+            "invalid utf-8": original.replace(b"RestartSec=5", b"RestartSec=5\xff"),
+            "digest in capitals": original.replace(digest, digest.upper(), 1),
+        }
+        for name, edited in edits.items():
+            with self.subTest(name):
+                path.write_bytes(edited)
+                with self.assertRaises(omaplay.Failure):
+                    omaplay.write_unit()
+                self.assertEqual(path.read_bytes(), edited)
+
+    def test_unchanged_unit_from_before_the_digest_is_replaced(self):
+        # Omaplay 1.1.1 to 1.3.0 marked its unit without a digest.
+        self.install_fake_soloist()
+        path = Path(omaplay.unit_path())
+        path.parent.mkdir(parents=True)
+        body = omaplay.unit_text().split("\n", 1)[1]
+        path.write_text(OLD_UNIT_MARK + "\n" + body)
+        omaplay.write_unit()
+        self.assertEqual(path.read_text(), omaplay.unit_text())
+        path.write_text(OLD_UNIT_MARK + "\n" + body.replace("RestartSec=5", "RestartSec=30"))
+        with self.assertRaises(omaplay.Failure):
+            omaplay.write_unit()
 
     real_run_command = staticmethod(omaplay.run_command)
     real_systemctl = staticmethod(omaplay.systemctl)
+
+
+OLD_UNIT_MARK = "# Written by Omaplay: /soloist setup replaces this file. Delete this line to keep your changes."
 
 
 # The shape of the real /me/player/devices answer on 2026-12-21, IDs shortened.
@@ -931,8 +983,7 @@ class Hardening(TempState):
     def test_the_unit_is_replaced_whole_and_never_through_a_link(self):
         self.install_fake_soloist()
         unit = Path(omaplay.unit_path())
-        unit.parent.mkdir(parents=True)
-        unit.write_text(omaplay.UNIT_MARK + "\nold")
+        omaplay.write_unit()
         omaplay.write_unit()
         self.assertIn("ExecStart=", unit.read_text())
         self.assertEqual(unit.stat().st_mode & 0o777, 0o644)

@@ -173,9 +173,9 @@ Omaplay runs the `soloist` on your PATH and nothing else. Spotify asks that each
 get Soloist from that page, and publishes no checksum that would let a program check a
 download, so Omaplay never downloads, unpacks or replaces it.
 
-The service file starts with a line saying Omaplay wrote it. `/soloist setup` replaces
-only a file with that line: delete the line to keep your own changes, and setup leaves
-the file alone.
+The service file starts with a line saying Omaplay wrote it, with a checksum of the
+lines after it. `/soloist setup` replaces the file only while those lines are unchanged:
+once you edit it, setup leaves it alone and says so.
 
 Spotify stops each Soloist build working 90 days after it was built. Two weeks before
 the end, Omaplay warns you when you open it: type `/soloist update`. It opens the
