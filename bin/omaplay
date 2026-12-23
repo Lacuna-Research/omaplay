@@ -1024,9 +1024,14 @@ SOLOIST_PAGE = "https://developer.spotify.com/personal/documentation/soloist/ref
 # Spotify stops each build working 90 days after its build date.
 SOLOIST_LIFETIME = 90 * 86400
 SOLOIST_UNIT = "omaplay-soloist.service"
-# The first line of the unit Omaplay writes. Setup replaces only a unit that
-# starts with it, so a user's own unit, or one they changed, is left alone.
-UNIT_MARK = "# Written by Omaplay: /soloist setup replaces this file. Delete this line to keep your changes."
+# The first line of the unit Omaplay writes, with the SHA-256 of the lines
+# after it. Setup replaces only a unit whose lines still match that digest, so
+# a user's own unit, or one they changed in any way, is left alone.
+UNIT_MARK = "# Written by Omaplay (sha256 {}). /soloist setup replaces this file only while the rest of it is unchanged."
+UNIT_MARK_RE = re.compile(r"# Written by Omaplay \(sha256 ([0-9a-f]{64})\)\. ")
+# Omaplay 1.1.1 to 1.3.0 wrote this line without a digest. Such a unit is
+# replaced only when the rest of it is what setup would write now.
+UNDIGESTED_UNIT_MARK = "# Written by Omaplay: /soloist setup replaces this file. Delete this line to keep your changes."
 SOLOIST_WAIT = 15
 SOLOIST_LOGIN_WAIT = 5
 PAIR_WAIT = 300
@@ -1104,10 +1109,24 @@ def unit_quote(value):
     return f'"{escaped}"'
 
 
+def unit_unchanged(data, body):
+    """True when data, a unit file's bytes, is a unit Omaplay wrote and nobody
+    has changed since. body is the unit setup would write now, without its
+    first line. Bytes, not text, so a changed line ending counts as a change."""
+    mark_bytes, _, rest = data.partition(b"\n")
+    mark = mark_bytes.decode("ascii", errors="replace")
+    if mark == UNDIGESTED_UNIT_MARK:
+        return rest == body.encode()
+    match = UNIT_MARK_RE.match(mark)
+    return bool(match) and mark == UNIT_MARK.format(match.group(1)) \
+        and hashlib.sha256(rest).hexdigest() == match.group(1)
+
+
 def write_unit():
     """Installs the unit whole, with a rename. Anything at its path other than
-    a unit Omaplay wrote, with UNIT_MARK still on its first line, is left alone."""
+    a unit Omaplay wrote and nobody has changed since is left alone."""
     path = unit_path()
+    text = unit_text()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     try:
         existing = os.lstat(path)
@@ -1116,14 +1135,14 @@ def write_unit():
     if existing and (not stat.S_ISREG(existing.st_mode) or existing.st_uid != os.getuid()):
         raise Failure("soloist_unit", f"{path} exists and is not a file of yours: move it away first")
     if existing:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            if f.readline().rstrip("\n") != UNIT_MARK:
-                raise Failure("soloist_unit", f"{path} is not one Omaplay wrote, so it is left as it is: "
-                              "move it away to let setup write its own")
+        with open(path, "rb") as f:
+            if not unit_unchanged(f.read(), text.partition("\n")[2]):
+                raise Failure("soloist_unit", f"{path} is not a unit Omaplay wrote, or it was changed since, "
+                              "so it is left as it is: move it away to let setup write its own")
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(unit_text())
+            f.write(text)
         os.chmod(tmp, 0o644)
         os.replace(tmp, path)
     except BaseException:
@@ -1133,8 +1152,7 @@ def write_unit():
 
 
 def unit_text():
-    return f"""{UNIT_MARK}
-[Unit]
+    body = f"""[Unit]
 Description=Spotify Soloist, the headless player Omaplay plays on
 After=pipewire.service pipewire-pulse.service
 
@@ -1148,6 +1166,7 @@ RestartPreventExitStatus=10
 [Install]
 WantedBy=default.target
 """
+    return UNIT_MARK.format(hashlib.sha256(body.encode()).hexdigest()) + "\n" + body
 
 
 def ensure_soloist():
